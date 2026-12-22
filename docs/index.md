@@ -4,6 +4,12 @@ Use this API to read and change FusionPBX data from another program. A phone ext
 
 You send a request to `/app/api/7/`. You include an API key. The API returns JSON.
 
+## Choose the docs for the key
+
+A superadmin key can work across every domain. Start with the pages below.
+
+A customer key should stay in that customer's domain. Start with [API for one domain](domain/index.md). Those pages omit `domain_uuid`, list the permissions to grant, and name the calls a customer key should not make.
+
 ## Make your first request
 
 1. In FusionPBX, open the user that should call the API.
@@ -60,6 +66,7 @@ Then open the page for the thing you want to change:
 
 Other pages:
 
+- [API for one domain](domain/index.md) covers a customer key that should stay in one domain.
 - [Plugins](plugins.md) covers actions that are not table rows, such as reloading FreeSWITCH or hanging up a call.
 - [Webhooks](webhooks.md) covers sending switch events to your own URL.
 - [Install](install.md) covers putting this API on a PBX.

@@ -56,7 +56,7 @@ A user in the `superadmin` group passes every permission check.
 
 ## Domains and permissions
 
-A normal API user reads and writes that user's own domain.
+A normal API user reads and writes that user's own domain. [API for one domain](domain/index.md) shows how to issue that key and which calls it should make.
 
 These permissions widen that:
 

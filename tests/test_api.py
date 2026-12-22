@@ -1,0 +1,337 @@
+import os
+import uuid
+
+import asyncpg
+import pytest
+from httpx import ASGITransport, AsyncClient
+
+from fusionpbx_api.main import app
+
+DSN = os.environ.get("FUSIONPBX_API_DATABASE_DSN", "postgresql://fusionpbx:fusionpbx@127.0.0.1:55432/fusionpbx")
+KEY = "verify-api-key-32-characters-ok"
+DOMAIN = "11111111-1111-1111-1111-111111111111"
+
+
+@pytest.fixture
+async def client(monkeypatch):
+    monkeypatch.setenv("FUSIONPBX_API_DATABASE_DSN", DSN)
+    from fusionpbx_api.settings import get_settings
+
+    get_settings.cache_clear()
+    from fusionpbx_api import db
+
+    await db.disconnect()
+    transport = ASGITransport(app=app)
+    async with app.router.lifespan_context(app):
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            yield ac
+    await db.disconnect()
+    get_settings.cache_clear()
+
+
+@pytest.mark.asyncio
+async def test_health(client):
+    response = await client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+
+
+@pytest.mark.asyncio
+async def test_rejects_missing_key(client):
+    response = await client.get("/app/api/7/extensions")
+    assert response.status_code == 401
+    assert response.json()["code"] == "401"
+
+
+@pytest.mark.asyncio
+async def test_extension_round_trip(client):
+    extension_uuid = str(uuid.uuid4())
+    created = await client.post(
+        f"/app/api/7/extensions?key={KEY}&domain_uuid={DOMAIN}",
+        json={
+            "extensions": [
+                {
+                    "extension_uuid": extension_uuid,
+                    "domain_uuid": DOMAIN,
+                    "extension": "1001",
+                    "password": "secret",
+                    "user_context": "verify.local",
+                    "enabled": "true",
+                }
+            ]
+        },
+    )
+    assert created.status_code == 200, created.text
+    listed = await client.get(f"/app/api/7/extensions?key={KEY}&domain_uuid={DOMAIN}")
+    assert listed.status_code == 200
+    rows = listed.json()["extensions"]
+    assert any(row["extension_uuid"] == extension_uuid and row["extension"] == "1001" for row in rows)
+    fetched = await client.get(f"/app/api/7/extensions/{extension_uuid}?key={KEY}&domain_uuid={DOMAIN}")
+    assert fetched.status_code == 200
+    assert fetched.json()[0]["extension"] == "1001"
+    assert fetched.json()[0]["enabled"] == "true"
+    deleted = await client.delete(f"/app/api/7/extensions/{extension_uuid}?key={KEY}&domain_uuid={DOMAIN}")
+    assert deleted.status_code == 200
+    conn = await asyncpg.connect(DSN)
+    gone = await conn.fetchval("select 1 from v_extensions where extension_uuid = $1", extension_uuid)
+    await conn.close()
+    assert gone is None
+
+
+@pytest.mark.asyncio
+async def test_md5_plugin(client):
+    response = await client.get(f"/app/api/7/md5?key={KEY}&string=abc")
+    assert response.status_code == 200
+    body = response.json()
+    assert body[0]["result"] == "900150983cd24fb0d6963f7d28e17f72"
+
+
+def test_registration_row_exposes_extension():
+    from fusionpbx_api.plugins import present_registration
+
+    row = present_registration({"reg_user": "1001", "realm": "cutover.example", "network_ip": "10.0.0.8", "network_port": "5060"})
+    assert row["sip-auth-user"] == "1001"
+    assert row["network-ip"] == "10.0.0.8"
+
+
+def test_permission_stem_matches_table_names():
+    from fusionpbx_api.schema import permission_stem
+
+    assert permission_stem("extensions") == "extension"
+    assert permission_stem("contact_addresses") == "contact_address"
+    assert permission_stem("dialplan_details") == "dialplan_detail"
+
+
+@pytest.mark.asyncio
+async def test_domains_list_without_domain_filter(client):
+    response = await client.get(f"/app/api/7/domains?key={KEY}")
+    assert response.status_code == 200
+    names = [row["domain_name"] for row in response.json()["domains"]]
+    assert "verify.local" in names
+
+
+@pytest.mark.asyncio
+async def test_domain_destination_device_flow(client):
+    domain_uuid = str(uuid.uuid4())
+    created = await client.post(
+        f"/app/api/7/domains?key={KEY}",
+        json={
+            "domains": [
+                {
+                    "domain_uuid": domain_uuid,
+                    "domain_name": "cutover.example",
+                    "domain_enabled": "true",
+                    "domain_description": "cutover",
+                }
+            ]
+        },
+    )
+    assert created.status_code == 200, created.text
+    upgraded = await client.get(f"/app/api/7/upgrade?key={KEY}&domain_uuid={domain_uuid}")
+    assert upgraded.status_code == 200, upgraded.text
+    dialplans = await client.get(f"/app/api/7/dialplans?key={KEY}&domain_uuid={domain_uuid}")
+    assert dialplans.status_code == 200
+    seeded = dialplans.json()["dialplans"]
+    assert seeded
+    assert any(row["dialplan_context"] == "cutover.example" for row in seeded)
+
+    dest_uuid = str(uuid.uuid4())
+    dialplan_uuid = str(uuid.uuid4())
+    destination = await client.post(
+        f"/app/api/7/destinations?key={KEY}&domain_uuid={domain_uuid}",
+        json={
+            "destinations": [
+                {
+                    "domain_uuid": domain_uuid,
+                    "destination_uuid": dest_uuid,
+                    "dialplan_uuid": dialplan_uuid,
+                    "destination_type": "inbound",
+                    "destination_number": "15551212",
+                    "destination_context": "public",
+                    "destination_enabled": "true",
+                    "destination_type_voice": "1",
+                }
+            ],
+            "dialplans": [
+                {
+                    "domain_uuid": domain_uuid,
+                    "dialplan_uuid": dialplan_uuid,
+                    "dialplan_context": "public",
+                    "dialplan_name": "15551212",
+                    "dialplan_number": "15551212",
+                    "dialplan_xml": "<extension name=\"15551212\"/>",
+                    "dialplan_enabled": "true",
+                }
+            ],
+        },
+    )
+    assert destination.status_code == 200, destination.text
+    listed = await client.get(f"/app/api/7/destinations?key={KEY}&domain_uuid=all")
+    assert any(row["destination_uuid"] == dest_uuid for row in listed.json()["destinations"])
+
+    device_uuid = str(uuid.uuid4())
+    line_uuid = str(uuid.uuid4())
+    device = await client.post(
+        f"/app/api/7/devices?key={KEY}",
+        json={
+            "devices": [
+                {
+                    "device_uuid": device_uuid,
+                    "domain_uuid": domain_uuid,
+                    "device_mac_address": "aabbccddeeff",
+                    "device_label": "desk",
+                    "device_enabled": "true",
+                    "device_lines": [
+                        {
+                            "device_line_uuid": line_uuid,
+                            "device_uuid": device_uuid,
+                            "domain_uuid": domain_uuid,
+                            "line_number": "1",
+                            "user_id": "1001",
+                            "enabled": "true",
+                        }
+                    ],
+                }
+            ]
+        },
+    )
+    assert device.status_code == 200, device.text
+    fetched = await client.get(f"/app/api/7/devices/{device_uuid}?key={KEY}")
+    assert fetched.status_code == 200, fetched.text
+    row = fetched.json()[0]
+    assert row["device_mac_address"] == "aabbccddeeff"
+    assert row["device_lines"][0]["device_line_uuid"] == line_uuid
+
+    deleted = await client.delete(f"/app/api/7/destinations/{dest_uuid}?key={KEY}")
+    assert deleted.status_code == 200, deleted.text
+    conn = await asyncpg.connect(DSN)
+    gone = await conn.fetchval("select 1 from v_dialplans where dialplan_uuid = $1", dialplan_uuid)
+    await conn.close()
+    assert gone is None
+
+
+@pytest.mark.asyncio
+async def test_fields_array_and_gateway_round_trip(client):
+    gateway_uuid = str(uuid.uuid4())
+    created = await client.post(
+        f"/app/api/7/gateways?key={KEY}&domain_uuid={DOMAIN}",
+        json={
+            "gateways": [
+                {
+                    "gateway_uuid": gateway_uuid,
+                    "domain_uuid": DOMAIN,
+                    "gateway": "carrier",
+                    "proxy": "sip.example",
+                    "enabled": "true",
+                    "register": "false",
+                }
+            ]
+        },
+    )
+    assert created.status_code == 200, created.text
+    listed = await client.get(
+        f"/app/api/7/gateways?key={KEY}&domain_uuid={DOMAIN}&fields[]=gateway_uuid&fields[]=gateway"
+    )
+    assert listed.status_code == 200, listed.text
+    row = next(item for item in listed.json()["gateways"] if item["gateway_uuid"] == gateway_uuid)
+    assert row["gateway"] == "carrier"
+    assert "proxy" not in row
+    deleted = await client.delete(f"/app/api/7/gateways/{gateway_uuid}?key={KEY}&domain_uuid={DOMAIN}")
+    assert deleted.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_api_key_theme_templates_and_destinations(client, monkeypatch, tmp_path):
+    monkeypatch.setenv("FUSIONPBX_API_TEMPLATE_DIR", str(tmp_path))
+    (tmp_path / "yealink").mkdir()
+    from fusionpbx_api.settings import get_settings
+
+    get_settings.cache_clear()
+    conn = await asyncpg.connect(DSN)
+    await conn.execute(
+        "update v_users set password = $1, salt = $2 where username = 'api'",
+        __import__("hashlib").md5(b"saltsecret").hexdigest(),
+        "salt",
+    )
+    await conn.execute(
+        """
+        insert into v_default_settings (
+          default_setting_uuid, default_setting_category, default_setting_subcategory,
+          default_setting_value, default_setting_enabled
+        ) values ($1, 'theme', 'menu_style', 'inline', true)
+        on conflict (default_setting_uuid) do update set default_setting_value = excluded.default_setting_value
+        """,
+        "55555555-5555-5555-5555-555555555555",
+    )
+    await conn.close()
+
+    keyed = await client.get("/app/api/7/api_key?username=api&password=secret&domain_name=verify.local")
+    assert keyed.status_code == 200, keyed.text
+    assert keyed.json()[0]["result"] == KEY
+
+    theme = await client.get(f"/app/api/7/theme?key={KEY}")
+    assert theme.status_code == 200, theme.text
+    assert theme.json()["menu_style"] == "inline"
+
+    templates = await client.get(f"/app/api/7/device_templates?key={KEY}")
+    assert templates.status_code == 200, templates.text
+    assert "yealink" in templates.json()["device_templates"]
+
+    extension_uuid = str(uuid.uuid4())
+    created = await client.post(
+        f"/app/api/7/extensions?key={KEY}&domain_uuid={DOMAIN}",
+        json={"extensions": [{"extension_uuid": extension_uuid, "domain_uuid": DOMAIN, "extension": "1008", "enabled": "true"}]},
+    )
+    assert created.status_code == 200, created.text
+    destinations = await client.get(f"/app/api/7/get_destinations?key={KEY}&domain_uuid={DOMAIN}")
+    assert destinations.status_code == 200, destinations.text
+    assert any(row["destination"] == "1008" for row in destinations.json()["destinations"])
+    await client.delete(f"/app/api/7/extensions/{extension_uuid}?key={KEY}&domain_uuid={DOMAIN}")
+
+
+@pytest.mark.asyncio
+async def test_recording_base64_and_cdr_range(client, monkeypatch, tmp_path):
+    monkeypatch.setenv("FUSIONPBX_API_RECORDINGS_DIR", str(tmp_path))
+    from fusionpbx_api.settings import get_settings
+
+    get_settings.cache_clear()
+    recording_uuid = str(uuid.uuid4())
+    audio = tmp_path / "menu.wav"
+    audio.write_bytes(b"RIFF")
+    created = await client.post(
+        f"/app/api/7/recordings?key={KEY}&domain_uuid={DOMAIN}",
+        json={
+            "recordings": [
+                {
+                    "recording_uuid": recording_uuid,
+                    "domain_uuid": DOMAIN,
+                    "recording_filename": "menu.wav",
+                    "recording_name": "menu",
+                }
+            ]
+        },
+    )
+    assert created.status_code == 200, created.text
+    fetched = await client.get(f"/app/api/7/recordings/{recording_uuid}?key={KEY}&domain_uuid={DOMAIN}")
+    assert fetched.status_code == 200, fetched.text
+    assert fetched.json()[0]["recording_base64"] == "UklGRg=="
+
+    cdr_uuid = str(uuid.uuid4())
+    conn = await asyncpg.connect(DSN)
+    await conn.execute(
+        """
+        insert into v_xml_cdr (xml_cdr_uuid, domain_uuid, domain_name, context, start_stamp, record_name)
+        values ($1, $2, 'verify.local', 'verify.local', '2021-02-10 12:00:00+00', 'call.wav')
+        """,
+        cdr_uuid,
+        DOMAIN,
+    )
+    await conn.close()
+    listed = await client.get(
+        f"/app/api/7/xml_cdr?key={KEY}&domain_uuid={DOMAIN}&fields=xml_cdr_uuid,start_stamp"
+        "&start_stamp[]=2021-02-01 00:00:00&start_stamp[]=2021-02-25 00:00:00"
+    )
+    assert listed.status_code == 200, listed.text
+    assert any(row["xml_cdr_uuid"] == cdr_uuid for row in listed.json()["xml_cdr"])
+    await client.delete(f"/app/api/7/recordings/{recording_uuid}?key={KEY}&domain_uuid={DOMAIN}")
+    assert not audio.exists()

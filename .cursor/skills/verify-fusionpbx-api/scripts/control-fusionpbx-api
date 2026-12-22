@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
+BASE="${FUSIONPBX_API_VERIFY_URL:-http://127.0.0.1:18089}"
+KEY="${FUSIONPBX_API_VERIFY_KEY:-verify-api-key-32-characters-ok}"
+EVIDENCE_ROOT="${FUSIONPBX_API_VERIFY_EVIDENCE:-$ROOT/.audit/verify-evidence}"
+
+usage() {
+  echo "usage: control-fusionpbx-api doctor|launch|drive|cleanup" >&2
+  exit 2
+}
+
+doctor() {
+  curl -fsS "$BASE/health"
+  echo
+  code="$(curl -sS -o /tmp/fusionpbx-api-unauth.json -w '%{http_code}' "$BASE/app/api/7/extensions")"
+  test "$code" = "401"
+  curl -fsS "$BASE/app/api/7/extensions?key=$KEY&domain_uuid=11111111-1111-1111-1111-111111111111" >/dev/null
+}
+
+launch() {
+  cd "$ROOT"
+  docker compose -f docker/docker-compose.yml up -d postgres
+  for _ in $(seq 1 30); do
+    if docker compose -f docker/docker-compose.yml exec -T postgres pg_isready -U fusionpbx -d fusionpbx >/dev/null 2>&1; then
+      break
+    fi
+    sleep 1
+  done
+  if ! curl -fsS "$BASE/health" >/dev/null 2>&1; then
+    mkdir -p /tmp/fusionpbx-api-cache
+    FUSIONPBX_API_DATABASE_DSN="${FUSIONPBX_API_DATABASE_DSN:-postgresql://fusionpbx:fusionpbx@127.0.0.1:55432/fusionpbx}" \
+    FUSIONPBX_API_CACHE_DIR=/tmp/fusionpbx-api-cache \
+    nohup "$ROOT/.venv/bin/uvicorn" fusionpbx_api.main:app --host 127.0.0.1 --port 18089 \
+      >/tmp/fusionpbx-api-verify.log 2>&1 &
+    echo $! >/tmp/fusionpbx-api-verify.pid
+    for _ in $(seq 1 30); do
+      if curl -fsS "$BASE/health" >/dev/null 2>&1; then
+        break
+      fi
+      sleep 1
+    done
+  fi
+  doctor
+}
+
+drive() {
+  local feature="${1:-extensions}"
+  local run_id="${2:-$(date +%Y%m%d%H%M%S)}"
+  local out="$EVIDENCE_ROOT/$run_id/$feature"
+  mkdir -p "$out"
+  case "$feature" in
+    extensions)
+      local ext_uuid
+      ext_uuid="$(python3 -c 'import uuid; print(uuid.uuid4())')"
+      curl -fsS -X POST "$BASE/app/api/7/extensions?key=$KEY&domain_uuid=11111111-1111-1111-1111-111111111111" \
+        -H 'Content-Type: application/json' \
+        -d "{\"extensions\":[{\"extension_uuid\":\"$ext_uuid\",\"domain_uuid\":\"11111111-1111-1111-1111-111111111111\",\"extension\":\"1099\",\"password\":\"secret\",\"user_context\":\"verify.local\",\"enabled\":\"true\"}]}" \
+        | tee "$out/create.json"
+      curl -fsS "$BASE/app/api/7/extensions?key=$KEY&domain_uuid=11111111-1111-1111-1111-111111111111" \
+        > "$out/list.json"
+      python3 - "$out/list.json" "$ext_uuid" <<'PY'
+import json, sys
+payload = json.load(open(sys.argv[1]))
+rows = payload["extensions"] if isinstance(payload, dict) else payload
+assert any(row.get("extension_uuid") == sys.argv[2] and row.get("extension") == "1099" for row in rows)
+PY
+      curl -fsS -X DELETE "$BASE/app/api/7/extensions/$ext_uuid?key=$KEY&domain_uuid=11111111-1111-1111-1111-111111111111" \
+        | tee "$out/delete.json"
+      ;;
+    *)
+      echo "unknown feature $feature" >&2
+      exit 2
+      ;;
+  esac
+  echo "$out"
+}
+
+cleanup() {
+  if [[ -f /tmp/fusionpbx-api-verify.pid ]]; then
+    pid="$(cat /tmp/fusionpbx-api-verify.pid)"
+    if kill -0 "$pid" 2>/dev/null; then
+      kill "$pid"
+    fi
+    rm -f /tmp/fusionpbx-api-verify.pid
+  fi
+}
+
+cmd="${1:-}"
+shift || true
+case "$cmd" in
+  doctor) doctor ;;
+  launch) launch ;;
+  drive) drive "$@" ;;
+  cleanup) cleanup ;;
+  *) usage ;;
+esac

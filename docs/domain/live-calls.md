@@ -74,6 +74,24 @@ GET /app/api/7/call_center_tiers?key=YOUR_API_KEY
 
 Live `callcenter_config` can change an agent or queue whose name ends with `@` and the domain name. A list of every agent on the switch is refused for a domain key. Keep broad `callcenter_config` use on an operator key.
 
+## SMS
+
+List texts stored by the Messages app:
+
+```text
+GET /app/api/7/messages?key=YOUR_API_KEY&message_direction=inbound
+```
+
+That list needs `message_view`.
+
+Send a text through the Messages provider:
+
+```text
+GET /app/api/7/message_send?key=YOUR_API_KEY&message_from=15551212&message_to=15559876&message_text=Hello
+```
+
+`message_from` is the SMS destination number in the domain. The call needs `message_add`. Leave `domain_uuid` off the URL. The Messages `message_queue` service must be running, or the row stays `waiting`.
+
 ## Webhooks
 
 A customer can save a URL that receives events for the domain:
@@ -82,4 +100,4 @@ A customer can save a URL that receives events for the domain:
 POST /app/api/7/api_events?key=YOUR_API_KEY
 ```
 
-Send `api_event_name`, `api_event_url`, and `api_event_enabled`. The API stores the row in the key user's domain. [Webhooks](../webhooks.md) shows the body, headers, and the older `api.conf` file.
+Send `api_event_name`, `api_event_url`, and `api_event_enabled`. The API stores the row in the key user's domain. For an inbound text, set `api_event_name` to `CUSTOM` and `api_event_subclass` to `messages::inbound`. [Webhooks](../webhooks.md) shows the body, headers, and the older `api.conf` file.

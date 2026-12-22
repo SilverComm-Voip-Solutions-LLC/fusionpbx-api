@@ -68,7 +68,7 @@ Other pages:
 
 - [API for one domain](domain/index.md) covers a customer key that should stay in one domain.
 - [Plugins](plugins.md) covers actions that are not table rows, such as provisioning a phone, placing a call, or hanging up a call.
-- [Webhooks](webhooks.md) covers sending switch events to your own URL.
+- [Webhooks](webhooks.md) covers sending switch events and inbound SMS to your own URL.
 - [Breaking changes](breaking-changes.md) lists permission and domain checks that older builds did not enforce.
 - [Install](install.md) covers putting this API on a PBX.
 

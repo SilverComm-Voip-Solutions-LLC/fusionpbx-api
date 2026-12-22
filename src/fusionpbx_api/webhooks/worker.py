@@ -1,6 +1,6 @@
 import asyncio
 import configparser
-import time
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 import httpx
 
 from fusionpbx_api.db import acquire, connect, disconnect
+from fusionpbx_api.messages import inbound_event
 from fusionpbx_api.settings import get_settings
 
 
@@ -135,35 +136,111 @@ async def current_subscriptions(conf_path: Path) -> list[dict[str, Any]]:
     return subscriptions
 
 
+def load_cursor(path: Path) -> tuple[datetime, str] | None:
+    if not path.is_file():
+        return None
+    parts = path.read_text().strip().split(" ", 1)
+    if len(parts) != 2:
+        return None
+    return datetime.fromisoformat(parts[0]), parts[1]
+
+
+def save_cursor(path: Path, stamp: datetime, message_uuid: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"{stamp.isoformat()} {message_uuid}\n")
+
+
+async def poll_inbound_messages(
+    subscriptions: list[dict[str, Any]],
+    cursor: tuple[datetime, str] | None,
+) -> tuple[datetime, str] | None:
+    async with acquire() as conn:
+        exists = await conn.fetchval("select to_regclass('public.v_messages')")
+        if not exists:
+            return cursor
+        if cursor is None:
+            latest = await conn.fetchrow(
+                """
+                select coalesce(insert_date, message_date) as stamp, message_uuid
+                from v_messages
+                where message_direction = 'inbound'
+                order by coalesce(insert_date, message_date) desc nulls last, message_uuid desc
+                limit 1
+                """
+            )
+            if latest and latest["stamp"]:
+                return latest["stamp"], str(latest["message_uuid"])
+            stamp = await conn.fetchval("select now()")
+            return stamp, "00000000-0000-0000-0000-000000000000"
+        rows = await conn.fetch(
+            """
+            select m.*, d.domain_name,
+                   coalesce(m.insert_date, m.message_date) as stamp
+            from v_messages m
+            left join v_domains d on d.domain_uuid = m.domain_uuid
+            where m.message_direction = 'inbound'
+              and (
+                coalesce(m.insert_date, m.message_date) > $1
+                or (
+                  coalesce(m.insert_date, m.message_date) = $1
+                  and m.message_uuid > $2::uuid
+                )
+              )
+            order by coalesce(m.insert_date, m.message_date), m.message_uuid
+            limit 100
+            """,
+            cursor[0],
+            cursor[1],
+        )
+    for row in rows:
+        await deliver(subscriptions, inbound_event(dict(row)))
+        cursor = (row["stamp"], str(row["message_uuid"]))
+    return cursor
+
+
+async def listen_switch(subscriptions_holder: dict[str, Any]) -> None:
+    settings = get_settings()
+    host, port, password = settings.switch_event_socket()
+    while True:
+        try:
+            reader, writer = await asyncio.open_connection(host, port)
+            await reader.readuntil(b"\n\n")
+            writer.write(f"auth {password}\n\n".encode())
+            await writer.drain()
+            await reader.readuntil(b"\n\n")
+            writer.write(b"event plain ALL\n\n")
+            await writer.drain()
+            while True:
+                header = await reader.readuntil(b"\n\n")
+                length = 0
+                for line in header.decode(errors="replace").splitlines():
+                    if line.lower().startswith("content-length:"):
+                        length = int(line.split(":", 1)[1].strip())
+                body = await reader.readexactly(length) if length else b""
+                fields = event_fields(header.decode(errors="replace") + body.decode(errors="replace"))
+                if fields.get("Event-Name"):
+                    await deliver(subscriptions_holder["subscriptions"], fields)
+        except (OSError, asyncio.IncompleteReadError):
+            await asyncio.sleep(5)
+
+
 async def listen() -> None:
     settings = get_settings()
     await connect()
     conf_path = Path(settings.api_conf_path)
-    subscriptions = await current_subscriptions(conf_path)
-    loaded_at = time.monotonic()
-    host, port, password = settings.switch_event_socket()
-    reader, writer = await asyncio.open_connection(host, port)
-    await reader.readuntil(b"\n\n")
-    writer.write(f"auth {password}\n\n".encode())
-    await writer.drain()
-    await reader.readuntil(b"\n\n")
-    writer.write(b"event plain ALL\n\n")
-    await writer.drain()
+    cursor_path = Path(settings.message_cursor_path)
+    holder = {"subscriptions": await current_subscriptions(conf_path)}
+    cursor = load_cursor(cursor_path)
+    switch = asyncio.create_task(listen_switch(holder))
     try:
         while True:
-            header = await reader.readuntil(b"\n\n")
-            length = 0
-            for line in header.decode(errors="replace").splitlines():
-                if line.lower().startswith("content-length:"):
-                    length = int(line.split(":", 1)[1].strip())
-            body = await reader.readexactly(length) if length else b""
-            fields = event_fields(header.decode(errors="replace") + body.decode(errors="replace"))
-            if time.monotonic() - loaded_at > 10:
-                subscriptions = await current_subscriptions(conf_path)
-                loaded_at = time.monotonic()
-            if fields.get("Event-Name"):
-                await deliver(subscriptions, fields)
+            holder["subscriptions"] = await current_subscriptions(conf_path)
+            cursor = await poll_inbound_messages(holder["subscriptions"], cursor)
+            if cursor:
+                save_cursor(cursor_path, cursor[0], cursor[1])
+            await asyncio.sleep(2)
     finally:
+        switch.cancel()
         await disconnect()
 
 

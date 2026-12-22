@@ -44,6 +44,8 @@ Grant view, add, edit, and delete for each table the customer will change. A rea
 | Active calls | `call_active_view` |
 | Hang up a call | `call_active_hangup` |
 | Place a call | `originate` |
+| Read SMS | `message_view` |
+| Send SMS | `message_add` |
 | Webhooks for the domain | `api_event_view`, `api_event_add`, `api_event_edit`, `api_event_delete`, and the matching `api_event_header_*` permissions |
 | Destination list | `get_destinations` |
 | New row IDs | `uuid` |

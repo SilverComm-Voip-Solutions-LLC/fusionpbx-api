@@ -808,6 +808,20 @@ async def _notify_device(request: Request, principal: Principal, action: str, pe
     return ok(permission, result=raw.strip())
 
 
+@plugin("message_send")
+async def message_send(request: Request, principal: Principal) -> list[dict[str, Any]]:
+    from fusionpbx_api.messages import send_sms
+
+    queued = await send_sms(
+        principal,
+        request.query_params.get("message_from") or request.query_params.get("from") or "",
+        request.query_params.get("message_to") or request.query_params.get("to") or "",
+        request.query_params.get("message_text") or request.query_params.get("text") or "",
+        request.query_params.get("domain_uuid"),
+    )
+    return ok("message_send", **queued)
+
+
 @plugin("device_provision")
 async def device_provision(request: Request, principal: Principal) -> list[dict[str, Any]]:
     return await _notify_device(request, principal, "check_sync", "device_provision")

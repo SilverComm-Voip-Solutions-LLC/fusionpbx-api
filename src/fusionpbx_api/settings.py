@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     voicemail_dir: str = "/var/lib/freeswitch/storage/voicemail"
     fax_dir: str = "/var/lib/freeswitch/storage/fax"
     template_dir: str = "/var/www/fusionpbx/resources/templates/provision"
+    message_hostname: str | None = None
+    message_cursor_path: str = "/tmp/fusionpbx-api-message-cursor"
 
     def fusion_conf(self) -> dict[str, str]:
         return _parse_conf(Path(self.config_path))

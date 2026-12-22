@@ -76,6 +76,22 @@ These calls need the `upgrade` permission. Seeding dialplans also needs `dialpla
 | `/app/api/7/upgrade?action=dialplans&domain_uuid=DOMAIN_UUID` | Seeds dialplans for one domain. |
 | `/app/api/7/upgrade?action=schema` | Checks that the database answers. This call also needs `upgrade_schema`. |
 
+## Send an SMS
+
+```text
+GET /app/api/7/message_send?key=YOUR_API_KEY&message_from=15551212&message_to=15559876&message_text=Hello
+```
+
+`message_from` must be an enabled destination in the target domain that has an SMS provider. The API queues an outbound row in `v_message_queue`. The FusionPBX `message_queue` service sends that row to the provider.
+
+`from`, `to`, and `text` are accepted as shorter names for the same values. The permission is `message_add`.
+
+Leave `domain_uuid` off the URL to send from the key user's domain. A key with `domain_view` can send from another domain by passing `domain_uuid`.
+
+The queued hostname must match the hostname used by `message_queue`. Set `FUSIONPBX_API_MESSAGE_HOSTNAME` when the API host name differs.
+
+List stored messages with `GET /app/api/7/messages`. That list needs `message_view`.
+
 ## Place, move, and end a call
 
 ```text

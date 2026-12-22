@@ -1,6 +1,6 @@
 # Webhooks
 
-A webhook sends FreeSWITCH events to a URL you choose. Use it when another system should hear about a registration, an answered call, or a finished fax.
+A webhook sends FreeSWITCH events and inbound SMS messages to a URL you choose. Use it when another system should hear about a registration, an answered call, a finished fax, or a text received by the Messages app.
 
 You can store a subscription in the database, the same way FusionPBX API Manager stores API events. You can also keep the older `/etc/fusionpbx/api.conf` blocks. The worker reads both.
 
@@ -90,6 +90,17 @@ event.1.domain_name = 'pbx.example.com'
 
 A finished incoming fax uses `event_name` `CUSTOM` and `event_subclass` `spandsp::rxfaxresult`.
 
+An inbound SMS uses `event_name` `CUSTOM` and `event_subclass` `messages::inbound`. The worker watches `v_messages` for new inbound rows. The carrier post to `/app/messages/index.php` does not create a FreeSWITCH event, so this subscription is the webhook for a received text.
+
+```ini
+event.2.event_name = 'CUSTOM'
+event.2.event_subclass = 'messages::inbound'
+event.2.url = 'https://hooks.example.com/sms'
+event.2.domain_name = 'pbx.example.com'
+```
+
+The JSON body includes `message_uuid`, `message_from`, `message_to`, `message_text`, `message_type`, and `domain_name`. The same subscription works as an `api_events` row.
+
 A domain key cannot edit this file. Use `api_events` when the customer should manage the subscription.
 
 ## Start the worker
@@ -98,7 +109,11 @@ A domain key cannot edit this file. Use `api_events` when the customer should ma
 fusionpbx-api-webhooks
 ```
 
-The worker connects to the FreeSWITCH event socket and watches every event. It reloads database subscriptions and `api.conf` about every 10 seconds. A new database row starts matching without a worker restart.
+The worker connects to the FreeSWITCH event socket and watches every event. It also checks `v_messages` about every 2 seconds for new inbound SMS rows. On the first start it records the newest inbound message and does not resend older texts. Later starts continue from that saved position.
+
+It reloads database subscriptions and `api.conf` on each SMS check. A new database subscription starts matching without a worker restart.
+
+If the event socket is down, the worker keeps checking inbound SMS and retries the socket.
 
 When an event matches a subscription, the worker sends it to the URL. The default body is a JSON object of event fields. Field names are the FreeSWITCH names, such as `Event-Name` and `Caller-Caller-ID-Number`.
 

@@ -12,6 +12,7 @@ RELATIONS: dict[str, list[tuple[str, str]]] = {
     "call_center_queues": [("call_center_tiers", "queue_name")],
     "conference_centers": [("conference_rooms", "conference_center_uuid")],
     "api_events": [("api_event_headers", "api_event_uuid")],
+    "messages": [("message_media", "message_uuid")],
 }
 
 ALIASES: dict[str, dict[str, str]] = {

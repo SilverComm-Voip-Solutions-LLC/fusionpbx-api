@@ -2357,3 +2357,67 @@ create table if not exists v_api_event_headers (
   update_user uuid,
   primary key (api_event_header_uuid)
 );
+
+create table if not exists v_messages (
+  message_uuid uuid not null,
+  domain_uuid uuid,
+  provider_uuid uuid,
+  user_uuid uuid,
+  group_uuid uuid,
+  contact_uuid uuid,
+  hostname text,
+  message_type text,
+  message_direction text,
+  message_date timestamptz,
+  message_read boolean,
+  message_from text,
+  message_to text,
+  message_text text,
+  message_json text,
+  insert_date timestamptz,
+  insert_user uuid,
+  update_date timestamptz,
+  update_user uuid,
+  primary key (message_uuid)
+);
+
+create table if not exists v_message_queue (
+  message_queue_uuid uuid not null,
+  domain_uuid uuid,
+  provider_uuid uuid,
+  user_uuid uuid,
+  group_uuid uuid,
+  contact_uuid uuid,
+  hostname text,
+  message_type text,
+  message_status text,
+  message_direction text,
+  message_date timestamptz,
+  message_from text,
+  message_to text,
+  message_text text,
+  message_json text,
+  message_debug text,
+  insert_date timestamptz,
+  insert_user uuid,
+  update_date timestamptz,
+  update_user uuid,
+  primary key (message_queue_uuid)
+);
+
+create table if not exists v_message_media (
+  message_media_uuid uuid not null,
+  message_uuid uuid,
+  domain_uuid uuid,
+  user_uuid uuid,
+  message_media_name text,
+  message_media_type text,
+  message_media_url text,
+  message_media_date timestamptz,
+  message_media_content text,
+  insert_date timestamptz,
+  insert_user uuid,
+  update_date timestamptz,
+  update_user uuid,
+  primary key (message_media_uuid)
+);

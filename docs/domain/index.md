@@ -18,7 +18,8 @@ With the matching table permissions, that key can:
 - Read call history for the domain, and download recordings, voicemail messages, and faxes.
 - See which phones in the domain are registered, and see active calls in that domain.
 - Place a call, and hang up a call in that domain, when the group has those permissions.
-- Save a webhook URL that receives events for that domain.
+- Read SMS stored by the Messages app, and send an SMS with `message_send`.
+- Save a webhook URL that receives events for that domain, including inbound SMS.
 - Download IVR recordings and voicemail greetings.
 
 [Your first domain request](first-request.md) lists extensions with a domain key.

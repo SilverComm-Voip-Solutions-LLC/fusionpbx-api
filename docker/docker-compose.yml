@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: fusionpbx
+      POSTGRES_PASSWORD: fusionpbx
+      POSTGRES_DB: fusionpbx
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fusionpbx -d fusionpbx"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    environment:
+      FUSIONPBX_API_DATABASE_DSN: postgresql://fusionpbx:fusionpbx@postgres:5432/fusionpbx
+      FUSIONPBX_API_CACHE_DIR: /var/cache/fusionpbx
+      FUSIONPBX_API_HOST: 0.0.0.0
+      FUSIONPBX_API_PORT: 8089
+      FUSIONPBX_API_ESL_HOST: 127.0.0.1
+      FUSIONPBX_API_ESL_PORT: 8021
+    ports:
+      - "127.0.0.1:18089:8089"
+    volumes:
+      - ./cache:/var/cache/fusionpbx
+    depends_on:
+      postgres:
+        condition: service_healthy

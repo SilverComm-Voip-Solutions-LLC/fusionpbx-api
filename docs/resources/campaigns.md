@@ -1,9 +1,30 @@
 # Campaigns
 
-Campaign dialer tables are available after that application is installed.
+Campaign tables exist after the campaign dialer is installed. If the table is missing, the API returns HTTP 404 for that name.
 
-`GET /app/api/7/campaigns` lists campaigns. Permission: `campaign_view`.
+## List campaigns
 
-The same table access works for `campaign_queues`, `campaign_logs`, `campaign_lists`, `campaign_list_destinations`, `campaign_do_not_contact`, and `campaign_caller_id`.
+```text
+GET /app/api/7/campaigns?key=YOUR_API_KEY&domain_uuid=DOMAIN_UUID
+```
 
-`POST` inserts or updates a row. `DELETE` removes the row named by its UUID.
+This call needs `campaign_view`.
+
+## Other campaign tables
+
+Use the same URL pattern for these tables:
+
+- `campaign_queues`
+- `campaign_logs`
+- `campaign_lists`
+- `campaign_list_destinations`
+- `campaign_do_not_contact`
+- `campaign_caller_id`
+
+Read one row first if you need to see the column names. Then send those columns in a `POST` to create or update a row.
+
+## Delete a campaign
+
+```text
+DELETE /app/api/7/campaigns/CAMPAIGN_UUID?key=YOUR_API_KEY
+```

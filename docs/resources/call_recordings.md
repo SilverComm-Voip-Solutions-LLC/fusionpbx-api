@@ -1,9 +1,44 @@
 # Call recordings
 
-Set `user_record` on an extension to `all`, `inbound`, `outbound`, or `local`. An empty value turns recording off.
+You can turn recording on for an extension or for an inbound number. Recorded calls appear in the call recording list.
 
-Set `destination_record` on a destination to record inbound calls.
+## Record an extension
 
-List recordings with `GET /app/api/7/view_call_recordings?limit=30&offset=0`.
+Update the extension and set `user_record`:
 
-Download one recording with `GET /app/api/7/call_recording?uuid={xml_cdr_uuid}`. Add `type=base64` for a base64 body. The default response is the binary file.
+```json
+{
+  "extensions": [
+    {
+      "extension_uuid": "EXTENSION_UUID",
+      "domain_uuid": "DOMAIN_UUID",
+      "extension": "1001",
+      "user_record": "all"
+    }
+  ]
+}
+```
+
+`user_record` can be `all`, `inbound`, `outbound`, or `local`. An empty value turns recording off.
+
+## Record an inbound number
+
+Update the destination and set `destination_record` to `"true"`.
+
+## List recordings
+
+```text
+GET /app/api/7/view_call_recordings?key=YOUR_API_KEY&domain_uuid=DOMAIN_UUID&limit=30&offset=0
+```
+
+Each row is a call that has a recording file. The row UUID is `xml_cdr_uuid`.
+
+## Download one recording
+
+```text
+GET /app/api/7/call_recording?key=YOUR_API_KEY&uuid=XML_CDR_UUID
+```
+
+The default response is the audio file. Add `type=base64` when you want the file inside JSON.
+
+This call needs the `call_recording` permission.

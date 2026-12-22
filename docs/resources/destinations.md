@@ -1,9 +1,67 @@
 # Destinations
 
-`GET /app/api/7/destinations` lists destinations for one domain. `domain_uuid=all` lists every domain and requires `domain_view`.
+A destination is an inbound phone number. It tells the PBX where to send a call that arrives on that number.
 
-`POST /app/api/7/destinations` accepts a `destinations` array and a `dialplans` array in the same body. Both rows are stored.
+Permissions are `destination_view`, `destination_add`, `destination_edit`, and `destination_delete`.
 
-`DELETE /app/api/7/destinations/{destination_uuid}` removes the destination and the dialplan named by `dialplan_uuid`.
+## List destinations
 
-`destination_type_voice`, `destination_type_fax`, `destination_type_text`, and `destination_type_emergency` use the string `1` when set.
+```text
+GET /app/api/7/destinations?key=YOUR_API_KEY&domain_uuid=DOMAIN_UUID
+```
+
+To list inbound numbers for every domain:
+
+```text
+GET /app/api/7/destinations?key=YOUR_API_KEY&domain_uuid=all
+```
+
+`domain_uuid=all` needs `domain_view` or `destination_all`.
+
+## Create a destination and its dialplan
+
+Send the destination and the matching dialplan in one request. The dialplan is what FreeSWITCH uses to route the call.
+
+```json
+{
+  "destinations": [
+    {
+      "domain_uuid": "DOMAIN_UUID",
+      "destination_uuid": "DESTINATION_UUID",
+      "dialplan_uuid": "DIALPLAN_UUID",
+      "destination_type": "inbound",
+      "destination_number": "12025550100",
+      "destination_context": "public",
+      "destination_enabled": "true",
+      "destination_type_voice": "1"
+    }
+  ],
+  "dialplans": [
+    {
+      "domain_uuid": "DOMAIN_UUID",
+      "dialplan_uuid": "DIALPLAN_UUID",
+      "dialplan_context": "public",
+      "dialplan_name": "12025550100",
+      "dialplan_number": "12025550100",
+      "dialplan_xml": "<extension name=\"12025550100\"></extension>",
+      "dialplan_enabled": "true"
+    }
+  ]
+}
+```
+
+Use the same `dialplan_uuid` on both rows. Put the real dialplan XML in `dialplan_xml`.
+
+Set `destination_type_voice`, `destination_type_fax`, `destination_type_text`, or `destination_type_emergency` to the string `1` when that type applies.
+
+To record calls for the number, set `destination_record` to `"true"`.
+
+The API clears the public dialplan cache after the write.
+
+## Delete a destination
+
+```text
+DELETE /app/api/7/destinations/DESTINATION_UUID?key=YOUR_API_KEY
+```
+
+The delete also removes the dialplan named by `dialplan_uuid`, and that dialplan's details.

@@ -1,7 +1,47 @@
 # Ring groups
 
-`GET /app/api/7/ring_groups` lists ring groups. Each row includes `ring_group_destinations`.
+A ring group rings several extensions when someone calls its number.
 
-`POST /app/api/7/ring_groups` inserts or updates a ring group and its destinations.
+Permissions are `ring_group_view`, `ring_group_add`, `ring_group_edit`, and `ring_group_delete`.
 
-`DELETE /app/api/7/ring_groups/{ring_group_uuid}` removes the ring group, its destinations, and its users.
+## List ring groups
+
+```text
+GET /app/api/7/ring_groups?key=YOUR_API_KEY&domain_uuid=DOMAIN_UUID
+```
+
+Each ring group includes `ring_group_destinations`.
+
+## Create or update a ring group
+
+```json
+{
+  "ring_groups": [
+    {
+      "ring_group_uuid": "RING_GROUP_UUID",
+      "domain_uuid": "DOMAIN_UUID",
+      "ring_group_name": "Sales",
+      "ring_group_extension": "3000",
+      "ring_group_context": "pbx.example.com",
+      "ring_group_enabled": "true",
+      "ring_group_destinations": [
+        {
+          "ring_group_destination_uuid": "DESTINATION_UUID",
+          "domain_uuid": "DOMAIN_UUID",
+          "ring_group_uuid": "RING_GROUP_UUID",
+          "destination_number": "1001",
+          "destination_enabled": "true"
+        }
+      ]
+    }
+  ]
+}
+```
+
+## Delete a ring group
+
+```text
+DELETE /app/api/7/ring_groups/RING_GROUP_UUID?key=YOUR_API_KEY
+```
+
+The delete also removes the ring group destinations and users.

@@ -1,5 +1,5 @@
 # FusionPBX API
 
-REST API for FusionPBX. Clients call `/app/api/7/{resource}` with an API key.
+This is a REST API for FusionPBX. You call `https://pbx.example.com/app/api/7/` with an API key, and you get JSON back.
 
-See [docs/index.md](docs/index.md).
+Start with [the docs](docs/index.md). The first page walks through one real request.

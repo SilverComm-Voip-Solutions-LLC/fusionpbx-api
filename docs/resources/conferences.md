@@ -1,16 +1,41 @@
 # Conferences
 
-`GET /app/api/7/conferences` lists conference rows.
+Conference rooms are stored as table rows. A conference that is happening right now is controlled with the `conference` plugin.
 
-`GET /app/api/7/conference_centers` lists conference centers. Each row includes `conference_rooms`.
+## Saved conferences
 
-`POST` on those paths inserts or updates rows.
+```text
+GET /app/api/7/conferences?key=YOUR_API_KEY&domain_uuid=DOMAIN_UUID
+GET /app/api/7/conference_centers?key=YOUR_API_KEY&domain_uuid=DOMAIN_UUID
+```
 
-Live conference control uses `GET /app/api/7/conference`. Permission: `conference_view`.
+A conference center row includes `conference_rooms`. Create or update these rows with `POST`.
 
-| Parameter | Use |
-| --- | --- |
-| `action` | `list`, `json_list`, `count`, `lock`, `unlock`, `mute`, `unmute`, `kick`, `deaf`, `undeaf`, and the other conference actions. |
-| `name` | Conference name. |
-| `sub_action` | `all`, `last`, or `non_moderator`. |
-| `member_id` | Member id from the conference list. |
+## Control a live conference
+
+These calls need `conference_view`.
+
+List active conferences:
+
+```text
+GET /app/api/7/conference?key=YOUR_API_KEY&action=list
+```
+
+Use `action=json_list` when you want JSON. Use `action=count` to count conferences.
+
+Lock or unlock a room:
+
+```text
+GET /app/api/7/conference?key=YOUR_API_KEY&action=lock&name=200@pbx.example.com
+GET /app/api/7/conference?key=YOUR_API_KEY&action=unlock&name=200@pbx.example.com
+```
+
+Mute, unmute, kick, deaf, or undeaf a member. Pass `member_id` from the conference list:
+
+```text
+GET /app/api/7/conference?key=YOUR_API_KEY&action=mute&name=200@pbx.example.com&member_id=MEMBER_ID
+```
+
+To apply the action to a group, pass `sub_action` instead of `member_id`. `sub_action` can be `all`, `last`, or `non_moderator`.
+
+Other actions include `tmute`, `vmute`, `unvmute`, and `energy`.

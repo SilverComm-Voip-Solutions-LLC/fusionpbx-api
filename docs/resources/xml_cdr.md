@@ -1,15 +1,33 @@
-# XML CDR
+# Call history
 
-`GET /app/api/7/xml_cdr` lists call detail records.
+Call history is stored in `xml_cdr`. Each row is one call leg.
 
-```
-/app/api/7/xml_cdr?limit=100&offset=2&order_by=start_epoch desc
-```
+Permission is `xml_cdr_view`.
 
-Select columns with `fields`. Limit a date range with two values:
+## List recent calls
 
-```
-/app/api/7/xml_cdr?fields=xml_cdr_uuid,domain_uuid,domain_name,context,start_stamp&start_stamp[]=2021-02-01 00:00:00&start_stamp[]=2021-02-25 00:00:00
+```text
+GET /app/api/7/xml_cdr?key=YOUR_API_KEY&domain_uuid=DOMAIN_UUID&limit=100&offset=0&order_by=start_epoch desc
 ```
 
-`end_stamp[]` works the same way.
+`limit` is the page size. `offset` skips rows. The example returns the newest calls first.
+
+## Choose columns
+
+```text
+GET /app/api/7/xml_cdr?key=YOUR_API_KEY&fields=xml_cdr_uuid,domain_name,caller_id_number,destination_number,start_stamp
+```
+
+## Search a date range
+
+Send `start_stamp` twice. The first value is the start of the range. The second value is the end.
+
+```text
+GET /app/api/7/xml_cdr?key=YOUR_API_KEY&fields=xml_cdr_uuid,start_stamp&start_stamp[]=2021-02-01 00:00:00&start_stamp[]=2021-02-25 00:00:00
+```
+
+`end_stamp[]` works the same way for the end time of the call.
+
+## Download the recording for a call
+
+If the row has a recording, use the call UUID with [call recordings](call_recordings.md).

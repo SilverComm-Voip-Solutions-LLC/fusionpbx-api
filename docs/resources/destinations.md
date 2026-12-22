@@ -16,7 +16,7 @@ To list inbound numbers for every domain:
 GET /app/api/7/destinations?key=YOUR_API_KEY&domain_uuid=all
 ```
 
-`domain_uuid=all` needs `domain_view` or `destination_all`.
+`domain_uuid=all` needs `destination_all`.
 
 ## Create a destination and its dialplan
 

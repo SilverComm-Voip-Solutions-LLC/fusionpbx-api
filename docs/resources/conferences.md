@@ -13,7 +13,7 @@ A conference center row includes `conference_rooms`. Create or update these rows
 
 ## Control a live conference
 
-These calls need `conference_view`.
+Listing needs `conference_interactive_view`. Other actions need the matching `conference_interactive_*` permission.
 
 List active conferences:
 

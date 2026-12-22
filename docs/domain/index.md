@@ -13,17 +13,19 @@ Leave `domain_uuid` off the URL. The API uses the domain of the user who owns th
 With the matching table permissions, that key can:
 
 - List, create, change, and delete extensions, users, devices, and voicemail boxes in that domain.
+- Ask a phone to fetch its config, and reboot a registered phone.
 - Route inbound numbers with destinations, IVR menus, ring groups, call flows, and dialplans.
 - Read call history for the domain, and download recordings, voicemail messages, and faxes.
-- See which phones in the domain are registered.
-- Place a call with `originate`, when the group has that permission.
+- See which phones in the domain are registered, and see active calls in that domain.
+- Place a call, and hang up a call in that domain, when the group has those permissions.
+- Save a webhook URL that receives events for that domain.
 - Download IVR recordings and voicemail greetings.
 
 [Your first domain request](first-request.md) lists extensions with a domain key.
 
 ## What a domain key should not do
 
-Some calls change the whole PBX, or they return live switch data with no domain filter. Do not give a customer key those permissions.
+Some calls change the whole PBX. Do not give a customer key those permissions.
 
 [What a domain key cannot do](limits.md) lists those calls, and the official actions this API does not offer yet.
 
@@ -31,7 +33,7 @@ Some calls change the whole PBX, or they return live switch data with no domain 
 
 A FusionPBX user belongs to one domain. A customer who owns three domains needs one API user, and one key, in each domain.
 
-`domain_view` is not a list of allowed domains. A key with `domain_view` can ask for any domain, and it can ask for `domain_uuid=all`.
+`domain_view` is not a list of allowed domains. A key with `domain_view` can ask for any one domain. Reading every domain needs the table permission that ends in `_all`.
 
 ## Where to go next
 
@@ -43,5 +45,6 @@ A FusionPBX user belongs to one domain. A customer who owns three domains needs 
    - [Call history and files](history-and-files.md)
    - [Live phones and calls](live-calls.md)
 4. [What a domain key cannot do](limits.md) covers the boundary.
+5. [Breaking changes](../breaking-changes.md) lists the checks that changed.
 
 The [full API docs](../index.md) describe every table URL and plugin. Use those pages for request shape, filters, and nested rows. The domain pages say which of those calls a customer key should make.

@@ -18,7 +18,7 @@ Each device includes `device_lines`, `device_keys`, and `device_settings`.
 GET /app/api/7/devices/DEVICE_UUID?key=YOUR_API_KEY
 ```
 
-You can omit `domain_uuid` when the user has `domain_view`. The response is an array with one device.
+Omit `domain_uuid` to read a device in the API user's domain. The response is an array with one device. A device in another domain needs `domain_view` or `device_all`.
 
 The MAC address is stored in `device_address`. The response also includes `device_mac_address` with the same value. A write can send either name.
 
@@ -67,4 +67,13 @@ DELETE /app/api/7/devices/DEVICE_UUID?key=YOUR_API_KEY
 DELETE /app/api/7/device_lines/LINE_UUID?key=YOUR_API_KEY
 ```
 
-These deletes do not require `domain_uuid` when the user has `domain_view`.
+Omit `domain_uuid` on delete to remove a row in the API user's domain.
+
+## Provision or reboot the phone
+
+```text
+GET /app/api/7/device_provision?key=YOUR_API_KEY&device_uuid=DEVICE_UUID
+GET /app/api/7/device_reboot?key=YOUR_API_KEY&device_uuid=DEVICE_UUID
+```
+
+[Plugins](../plugins.md) lists the other ways to name the phone.

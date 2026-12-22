@@ -78,11 +78,12 @@ curl "https://pbx.example.com/app/api/7/domains?key=YOUR_API_KEY"
 
 ## Start webhooks
 
-Create the config file if it does not exist, then start the worker. [Webhooks](webhooks.md) shows the file format.
+Start the worker after the API can reach the database. [Webhooks](webhooks.md) shows database subscriptions and the optional `api.conf` file.
 
 ```bash
-sudo touch /etc/fusionpbx/api.conf
 fusionpbx-api-webhooks
 ```
+
+Keep `/etc/fusionpbx/api.conf` if this PBX already uses those numbered event blocks. New subscriptions can be rows in `api_events`.
 
 Run the worker under systemd if you want it to stay up after logout.

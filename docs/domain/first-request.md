@@ -45,7 +45,7 @@ curl -X POST "https://pbx.example.com/app/api/7/extensions?key=YOUR_API_KEY" \
   }'
 ```
 
-The API stores the row in the key user's domain. If the body includes another domain's `domain_uuid`, and the user lacks `domain_add` and `domain_edit`, the API ignores that value and writes the row in the key user's domain.
+The API stores the row in the key user's domain. If the body includes another domain's `domain_uuid`, and the key cannot use that domain, the API returns HTTP 403.
 
 Send the same `extension_uuid` again to change the row.
 

@@ -2,7 +2,7 @@
 
 Call history is stored in `xml_cdr`. Each row is one call leg.
 
-Permission is `xml_cdr_view`.
+Permission is `xml_cdr_view`. Without `xml_cdr_domain`, the list contains calls for the extensions assigned to the API user. `xml_cdr_domain` returns the whole domain.
 
 ## List recent calls
 

@@ -2,13 +2,17 @@
 
 A user is a login for FusionPBX. The API key also belongs to a user.
 
-Permissions are `user_view`, `user_add`, `user_edit`, and `user_delete`. Reading every domain needs `domain_view` or `user_all`.
+Permissions are `user_view`, `user_add`, `user_edit`, and `user_delete`. Reading every domain needs `user_all`.
 
 ## List users
 
 ```text
 GET /app/api/7/users?key=YOUR_API_KEY&domain_uuid=DOMAIN_UUID
 ```
+
+The response omits `password`, `salt`, and `user_totp_secret`. It includes `api_key` only when the caller has the `api_key` permission. Send a new password hash on `POST` when you need to set a password.
+
+Only a superadmin can change a superadmin user. Assigning a group needs `user_group_add`, and the group level must be less than or equal to the caller's level.
 
 ## Create a user
 

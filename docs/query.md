@@ -10,7 +10,9 @@ GET /app/api/7/extensions?key=YOUR_API_KEY&domain_uuid=DOMAIN_UUID
 
 Leave `domain_uuid` off to use the API user's domain.
 
-To read every domain, pass `domain_uuid=all`. That call needs `domain_view`, or the table permission that ends in `_all`.
+To read every domain, pass `domain_uuid=all`. That call needs the table permission that ends in `_all`, such as `extension_all`.
+
+A key with `domain_view` can pass one other domain's UUID. Omit `domain_uuid` to stay in the key user's domain.
 
 ## Return only some columns
 

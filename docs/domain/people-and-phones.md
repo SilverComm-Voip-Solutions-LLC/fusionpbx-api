@@ -58,7 +58,7 @@ Create a user with `POST /app/api/7/users`. Send the password already hashed. Li
 }
 ```
 
-[Users](../resources/users.md) shows the user body. A domain key should not create users in another domain.
+[Users](../resources/users.md) shows the user body. A domain key should not create users in another domain. User reads omit password hashes and omit `api_key` unless the caller has the `api_key` permission.
 
 ## Devices
 
@@ -71,7 +71,19 @@ GET /app/api/7/device_lines?key=YOUR_API_KEY&device_uuid=DEVICE_UUID
 
 Create or update the device and its lines in one `POST` to `/app/api/7/devices`. [Devices](../resources/devices.md) shows the body.
 
-This API stores the device row. It does not yet offer `device_provision` or `device_reboot`. The phone still fetches its own config from FusionPBX provisioning.
+After the device row is saved, ask the phone to fetch its config:
+
+```text
+GET /app/api/7/device_provision?key=YOUR_API_KEY&device_uuid=DEVICE_UUID
+```
+
+Reboot a registered phone:
+
+```text
+GET /app/api/7/device_reboot?key=YOUR_API_KEY&device_uuid=DEVICE_UUID
+```
+
+These calls need `device_provision` and `device_reboot`. The phone still downloads its config from FusionPBX provisioning.
 
 ## Voicemail
 

@@ -9,7 +9,7 @@ Every request needs an API key, except the call that looks up a key from a usern
 3. Generate an API key and save the user.
 4. Give that user a group whose permissions match the calls you will make.
 
-The key is a 32-character string on current FusionPBX installs.
+The key must be longer than 30 characters. Current FusionPBX installs use a 32-character key. A disabled user cannot authenticate.
 
 ## Send the key
 
@@ -40,7 +40,7 @@ Add `domain_name` when the same username exists in more than one domain. The res
 
 ## Permissions
 
-The API uses the same group permissions as the FusionPBX web interface.
+The API uses the same group permissions as the FusionPBX web interface. A permission counts when `permission_assigned` is `true`, and the permission row is global or belongs to the user's domain.
 
 For a table, the permission name is the singular table name plus an action:
 
@@ -62,9 +62,15 @@ These permissions widen that:
 
 | Permission | What it allows |
 | --- | --- |
-| `domain_view` | Read another domain, or read every domain with `domain_uuid=all`. |
-| `domain_add` | Create rows in another domain. |
-| `domain_edit` | Change rows in another domain. |
+| `domain_view` | Read or write one other domain named by `domain_uuid`. |
 | `user_all` | Read users from every domain with `domain_uuid=all`. Other tables use the same `_all` pattern. |
+| `xml_cdr_domain` | Read every call in the domain. Without it, `xml_cdr_view` returns the user's assigned extensions. |
+| `call_active_all` | See active calls for every domain. |
 
-If the user lacks `domain_add` and `domain_edit`, the API ignores a `domain_uuid` that points at another domain and writes the row in the user's own domain.
+`domain_add` and `domain_edit` apply to the `domains` table. They do not grant writes in another tenant.
+
+If a write names another domain, and the key cannot use that domain, the API returns HTTP 403.
+
+User reads omit password hashes. `api_key` is returned only when the caller has the `api_key` permission.
+
+[Breaking changes](breaking-changes.md) lists the checks that older builds did not enforce.

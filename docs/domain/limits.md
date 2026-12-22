@@ -1,6 +1,6 @@
 # What a domain key cannot do
 
-A domain key is limited by the user, the group, and the call. Table reads stay in the key user's domain when the user lacks `domain_view`. Several other calls do not have that boundary yet.
+A domain key is limited by the user, the group, and the call. Table reads and writes stay in the key user's domain when the user lacks `domain_view`.
 
 ## Domain boundary on table calls
 
@@ -8,9 +8,10 @@ For a user without `domain_view`:
 
 - A list with no `domain_uuid` returns the key user's domain.
 - A list with another domain's UUID returns HTTP 403.
-- `domain_uuid=all` returns HTTP 403.
+- `domain_uuid=all` returns HTTP 403 unless the key has the table permission that ends in `_all`.
 - A read or delete by UUID looks only in the key user's domain.
-- A write stays in the key user's domain unless the user has `domain_add` or `domain_edit`.
+- A write that names another domain returns HTTP 403.
+- A `POST` that reuses another domain's row UUID returns HTTP 404.
 
 The `domains` table is different. Listing domains needs `domain_view`. A domain key does not need that list. The key already belongs to the domain.
 
@@ -25,37 +26,31 @@ Withhold these permissions from a customer group. The command runs against the s
 | `sofia_profile_rescan` | Rescans a SIP profile. |
 | `cache_flush` | Deletes the FusionPBX file cache. |
 | `memcache_flush` | Clears the cache. |
-| `upgrade` with no `domain_uuid` | Seeds dialplans for every domain. |
+| `upgrade` with `domain_view` and no `domain_uuid` | Seeds dialplans for every domain. |
 | `upgrade?action=schema` | Checks the database. |
 | `gateway` | Starts or stops a gateway on a SIP profile. |
 | `theme` | Returns global theme settings. |
 
 A customer does not create domains, and does not run upgrade. The PBX operator does that.
 
-## Live calls with no domain filter
+## Calls that stay in the domain
 
-These calls check a permission. They do not limit the switch result to the key user's domain.
+These calls now filter to the key user's domain:
 
-| Call | What the caller can see or change |
+| Call | What the domain key can see or change |
 | --- | --- |
-| `show_calls` | Active calls on the PBX. |
-| `show_channels` | Active channels on the PBX. |
-| `uuid_transfer` | A live call, named by call UUID. |
-| `uuid_kill` | A live call, named by call UUID. |
-| `conference` | Live conferences on the PBX. |
-| `callcenter_config` | Live call center agents and queues. |
-| `originate` | A new call from the extension named in the URL. |
+| `show_calls` | Active calls in the domain. |
+| `show_channels` | Active channels in the domain. |
+| `hangup` | A live call in the domain. |
+| `uuid_kill` | The same hangup, under the older name. |
+| `originate` | A new call from an extension in the domain. |
+| `device_provision` | A phone in the domain. |
+| `device_reboot` | A registered phone in the domain. |
+| `show_extensions` | Extensions in the domain, without SIP passwords. |
+| `get_destinations` | Destinations in the domain. |
+| `api_events` | Webhook rows in the domain. |
 
-## Domain checks that are incomplete
-
-These calls are meant for domain work. The current code does not reject a foreign `domain_uuid` when the key lacks `domain_view`:
-
-- `show_extensions`
-- `get_destinations`
-
-Leave those two permissions off a customer key. A customer can list `extensions` and the routing tables directly. Those table lists do enforce the domain.
-
-`show_registrations` filters by the domain name. A key without `domain_view` still receives HTTP 403 when it asks for another domain or for `domain_uuid=all`.
+`uuid_transfer` still needs the operator permission `uuid_transfer`. Grant it only when the customer should move a live call.
 
 ## Official actions this API does not offer yet
 
@@ -67,12 +62,8 @@ A domain customer would use several of these. They are not implemented:
 | `missed_calls` | Missed calls. |
 | `new_messages` | New voicemail. |
 | `extension_summary` | A short status for extensions. |
-| `device_provision` | Tell phones to fetch a new config. |
-| `device_reboot` | Reboot a registered phone. |
-| `hangup` | Hang up a call. |
 | `get_call_uuid` | Find the live call UUID for an extension. |
 | `uuid_record` | Start or stop recording on a live call. |
-| `registrations` | Registered phones. `show_registrations` covers this today. |
 | `fax_queue` plugin | Fax queue actions. The `fax_queue` table URL works. |
 | `get_call_centers` | Call center status. |
 | `show_call_activity` | Current call activity. |
@@ -92,6 +83,8 @@ The FusionPBX web interface can also do these jobs. Neither the official API nor
 - FreeSWITCH module control.
 - Send queued email.
 
-## Call history is domain-wide
+## Call history follows the FusionPBX user rule
 
-`xml_cdr_view` returns every call leg in the key user's domain. It does not limit a regular user to the extensions assigned to that user. Use that permission for a domain administrator key.
+`xml_cdr_view` without `xml_cdr_domain` returns calls for the extensions assigned to the key user. An empty assignment returns no calls.
+
+Give `xml_cdr_domain` to a domain administrator key that should see every call in the domain.

@@ -17,6 +17,8 @@ Do this in the FusionPBX web interface. The API does not issue a separate custom
 
 The default FusionPBX `admin` group is a domain administrator group. It does not include `domain_view`. Confirm the group on your PBX before you reuse it. A custom group is safer when the customer should change only some tables.
 
+Assign each permission with `permission_assigned` set to `true`. The API ignores a permission row that is not assigned.
+
 ## Permissions a domain administrator usually needs
 
 Grant view, add, edit, and delete for each table the customer will change. A read-only integration needs only the view permission.
@@ -26,21 +28,31 @@ Grant view, add, edit, and delete for each table the customer will change. A rea
 | Extensions | `extension_view`, `extension_add`, `extension_edit`, `extension_delete` |
 | Users in the domain | `user_view`, `user_add`, `user_edit`, `user_delete` |
 | Devices and lines | `device_view`, `device_add`, `device_edit`, `device_delete` |
+| Provision or reboot a phone | `device_provision`, `device_reboot` |
 | Voicemail boxes | `voicemail_view`, `voicemail_add`, `voicemail_edit`, `voicemail_delete` |
 | Inbound numbers | `destination_view`, `destination_add`, `destination_edit`, `destination_delete` |
 | Dialplans and time conditions | `dialplan_view`, `dialplan_add`, `dialplan_edit`, `dialplan_delete` |
 | IVR menus | `ivr_menu_view`, `ivr_menu_add`, `ivr_menu_edit`, `ivr_menu_delete` |
 | Ring groups | `ring_group_view`, `ring_group_add`, `ring_group_edit`, `ring_group_delete` |
 | Call flows | `call_flow_view`, `call_flow_add`, `call_flow_edit`, `call_flow_delete` |
-| Call history | `xml_cdr_view` |
-| Call recordings | `call_recording_view`, `call_recording` |
+| Call history for the domain | `xml_cdr_view`, `xml_cdr_domain` |
+| Call recordings | `call_recording_view`, `call_recording`, `xml_cdr_recording_download` |
 | IVR sound files | `recording_view`, and the matching add, edit, and delete permissions when they upload sounds |
 | Voicemail messages | `voicemail_message_view` |
 | Faxes | `fax_view`, `fax_file_view`, `fax_queue_view`, `fax_queue_add`, `get_fax` |
-| Registered phones | `show_registrations` |
+| Registered phones | `registration_domain` |
+| Active calls | `call_active_view` |
+| Hang up a call | `call_active_hangup` |
+| Place a call | `originate` |
+| Webhooks for the domain | `api_event_view`, `api_event_add`, `api_event_edit`, `api_event_delete`, and the matching `api_event_header_*` permissions |
+| Destination list | `get_destinations` |
 | New row IDs | `uuid` |
 
 Add conference, call center, and fax permissions only when that customer uses those features.
+
+A key with `xml_cdr_view` and without `xml_cdr_domain` sees calls for the extensions assigned to that user. Give `xml_cdr_domain` to a domain administrator who should see every call in the domain.
+
+`originate` places a real call. Grant it only when the customer asked for click to call.
 
 ## Permissions to withhold
 
@@ -50,22 +62,19 @@ Do not assign these to a customer group:
 - `upgrade`, `upgrade_schema`
 - `reloadxml`, `reloadacl`, `sofia_profile_rescan`
 - `cache_flush`, `memcache_flush`
-- `show_calls`, `show_channels`
-- `uuid_transfer`, `uuid_kill`
+- `call_active_all`, `registration_all`, `xml_cdr_all`
+- `uuid_transfer`
 - `gateway`
 - `callcenter_config`
 - `theme`
+- `api_key`
 - any permission that ends in `_all`
-
-`originate` places a real call. Grant it only when the customer asked for click to call.
-
-`show_extensions` and `get_destinations` currently accept another domain's UUID even when the key lacks `domain_view`. Leave those permissions off a customer key until those calls reject a foreign domain. The customer can list `extensions` and the routing tables instead. [What a domain key cannot do](limits.md) explains the current boundary.
 
 ## Several domains
 
 Create one user in each domain. Give the customer one key per domain. Their program chooses the key for the domain it is changing.
 
-Do not put one user in `superadmin`, and do not grant `domain_view`, to cover several customer domains. Either permission opens every domain on the PBX.
+Do not put one user in `superadmin`, and do not grant `domain_view`, to cover several customer domains. `domain_view` opens another named domain. An `_all` permission opens every domain on the PBX.
 
 ## Check the key
 

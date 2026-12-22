@@ -8,9 +8,7 @@ A domain key can read call history for its own domain and download the audio tha
 GET /app/api/7/xml_cdr?key=YOUR_API_KEY&limit=100&offset=0&order_by=start_epoch desc
 ```
 
-The permission is `xml_cdr_view`. The list contains every call leg in the key user's domain.
-
-The FusionPBX web interface treats `xml_cdr_view` differently for the `user` group. There, a regular user sees calls tied to their own account. This API does not apply that filter. A key with `xml_cdr_view` sees the domain. Give that permission to a domain administrator key. Do not give it to a key that should see one person's calls.
+The permission is `xml_cdr_view`. Without `xml_cdr_domain`, the list contains calls for the extensions assigned to the key user. Give `xml_cdr_domain` to a domain administrator key that should see every call in the domain.
 
 Search a date range by sending `start_stamp` twice:
 

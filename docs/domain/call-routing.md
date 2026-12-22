@@ -12,7 +12,7 @@ An inbound phone number is a destination plus a dialplan. After you save a desti
 GET /app/api/7/get_destinations?key=YOUR_API_KEY
 ```
 
-Leave `domain_uuid` off. This call currently accepts another domain's UUID even when the key lacks `domain_view`. Do not grant `get_destinations` to a customer key until that check is in place. Until then, the customer can list each table directly.
+Leave `domain_uuid` off. A foreign `domain_uuid` needs `domain_view`. The customer can also list each routing table directly.
 
 ## Inbound numbers
 

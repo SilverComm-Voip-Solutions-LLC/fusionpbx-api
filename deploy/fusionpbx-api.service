@@ -1,0 +1,14 @@
+[Unit]
+Description=FusionPBX API
+After=network.target postgresql.service
+
+[Service]
+User=www-data
+Group=www-data
+Environment=FUSIONPBX_API_HOST=127.0.0.1
+Environment=FUSIONPBX_API_PORT=8089
+ExecStart=/usr/local/bin/fusionpbx-api
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

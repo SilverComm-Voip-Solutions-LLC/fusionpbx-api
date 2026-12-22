@@ -17,6 +17,40 @@ def _roots() -> list[Path]:
     return [Path(settings.recordings_dir), Path(settings.voicemail_dir), Path(settings.fax_dir)]
 
 
+def confined_file(path: Path, roots: list[Path] | None = None) -> Path | None:
+    try:
+        resolved = path.resolve()
+    except OSError:
+        return None
+    if not resolved.is_file():
+        return None
+    for root in roots or _roots():
+        try:
+            resolved.relative_to(root.resolve())
+        except (OSError, ValueError):
+            continue
+        return resolved
+    return None
+
+
+def recording_file(record_path: str | None, record_name: str | None) -> Path | None:
+    if not record_name:
+        return None
+    roots = [Path(get_settings().recordings_dir)]
+    name = Path(str(record_name)).name
+    candidates: list[Path] = []
+    if record_path:
+        candidates.append(Path(str(record_path)) / name)
+    candidates.append(Path(get_settings().recordings_dir) / name)
+    if record_path:
+        candidates.append(Path(get_settings().recordings_dir) / Path(str(record_path)).name / name)
+    for candidate in candidates:
+        found = confined_file(candidate, roots)
+        if found is not None:
+            return found
+    return None
+
+
 def find_file(row: dict[str, Any], filename_key: str | None) -> Path | None:
     candidates: list[Path] = []
     if filename_key and row.get(filename_key):
@@ -25,16 +59,17 @@ def find_file(row: dict[str, Any], filename_key: str | None) -> Path | None:
         if row.get(key):
             candidates.append(Path(str(row[key])))
     for candidate in candidates:
-        if candidate.is_file():
-            return candidate
+        found = confined_file(candidate)
+        if found is not None:
+            return found
         for root in _roots():
-            nested = root / candidate.name
-            if nested.is_file():
+            nested = confined_file(root / candidate.name)
+            if nested is not None:
                 return nested
             if candidate.is_absolute():
                 continue
-            joined = root / candidate
-            if joined.is_file():
+            joined = confined_file(root / candidate)
+            if joined is not None:
                 return joined
     return None
 

@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from fusionpbx_api.access import resolve_list_domain
 from fusionpbx_api.auth import Principal
 from fusionpbx_api.errors import ApiError
 from fusionpbx_api.schema import ALIASES, Table
@@ -45,18 +46,14 @@ def parse_query(params: dict[str, list[str]], principal: Principal, table: Table
         if column not in table.columns or direction not in {"asc", "desc"} or len(parts) > 2:
             raise ApiError(400, f"Unknown order field {order_by}")
         order_by = f"{column} {direction}"
-    domain_uuid = flat.get("domain_uuid")
-    all_domains = domain_uuid == "all"
-    from fusionpbx_api.schema import permission_stem
-
-    if all_domains and not (
-        principal.can("domain_view") or principal.can(f"{permission_stem(table.resource)}_all")
-    ):
-        raise ApiError(403, "Forbidden, does not have the 'domain_view' permission.")
-    if domain_uuid and not all_domains and domain_uuid != principal.domain_uuid and not principal.can("domain_view"):
-        raise ApiError(403, "Forbidden, does not have the 'domain_view' permission.")
-    if not domain_uuid:
-        domain_uuid = principal.domain_uuid
+    requested = flat.get("domain_uuid")
+    all_domains = requested == "all"
+    domain_uuid, all_domains = resolve_list_domain(
+        principal,
+        table.resource,
+        None if all_domains else requested,
+        all_domains,
+    )
     filters: dict[str, str] = {}
     ranges: dict[str, tuple[str, str]] = {}
     reserved = {"key", "fields", "fields[]", "limit", "offset", "order_by", "domain_uuid"}

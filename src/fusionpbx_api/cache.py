@@ -60,5 +60,12 @@ class Cache:
                 self.delete(f"directory:{row['number_alias']}@{row['user_context']}")
             if resource == "ivr_menus" and row.get("ivr_menu_uuid"):
                 self.delete(f"configuration:ivr.conf:{row['ivr_menu_uuid']}")
+        if resource == "default_settings":
+            category = row.get("default_setting_category")
+            self.delete("settings_global_")
+            if category:
+                self.delete(f"settings_global_{category}")
+        if resource == "domain_settings" and row.get("domain_uuid"):
+            self.delete(f"settings_domain_{row['domain_uuid']}")
         hostname = socket.gethostname()
         self.delete(f"configuration:sofia.conf:{hostname}")

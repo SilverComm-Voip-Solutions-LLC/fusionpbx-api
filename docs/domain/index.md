@@ -21,6 +21,7 @@ With the matching table permissions, that key can:
 - Read SMS stored by the Messages app, and send an SMS with `message_send`.
 - Save a webhook URL that receives events for that domain, including inbound SMS.
 - Download IVR recordings and voicemail greetings.
+- Read and change domain settings, when the group has the `domain_setting_*` permissions.
 
 [Your first domain request](first-request.md) lists extensions with a domain key.
 

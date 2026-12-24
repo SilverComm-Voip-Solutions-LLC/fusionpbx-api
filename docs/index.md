@@ -47,6 +47,7 @@ Then open the page for the thing you want to change:
 
 - [Extensions](resources/extensions.md)
 - [Domains](resources/domains.md)
+- [Settings](resources/settings.md)
 - [Users](resources/users.md)
 - [Voicemails](resources/voicemails.md)
 - [Destinations](resources/destinations.md)

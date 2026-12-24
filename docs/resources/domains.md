@@ -1,6 +1,6 @@
 # Domains
 
-A domain is one tenant on the PBX. Extensions, users, and phone numbers belong to a domain.
+A domain is one tenant on the PBX. Extensions, users, and phone numbers belong to a domain. Domain settings override the global defaults for that tenant. [Settings](settings.md) shows those rows.
 
 Permissions are `domain_view`, `domain_add`, `domain_edit`, and `domain_delete`.
 

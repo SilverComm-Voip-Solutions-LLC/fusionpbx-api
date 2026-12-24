@@ -1,6 +1,6 @@
 # Ring groups
 
-A ring group rings several extensions when someone calls its number.
+A ring group rings several extensions when someone calls its number. Read [Destination catalog](destination_catalog.md) to fill the timeout action dropdown.
 
 Permissions are `ring_group_view`, `ring_group_add`, `ring_group_edit`, and `ring_group_delete`.
 

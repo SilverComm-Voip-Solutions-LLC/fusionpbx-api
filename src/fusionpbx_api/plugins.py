@@ -14,6 +14,7 @@ from fusionpbx_api.access import can_foreign_domain, cdr_limited, require_any
 from fusionpbx_api.auth import Principal
 from fusionpbx_api.cache import Cache
 from fusionpbx_api.db import acquire, row_to_dict
+from fusionpbx_api.destinations import destination_catalog
 from fusionpbx_api.errors import ApiError
 from fusionpbx_api.esl import EslClient
 from fusionpbx_api.media import read_bytes, recording_file
@@ -536,29 +537,16 @@ async def api_key(request: Request, principal: Principal) -> list[dict[str, Any]
 
 
 @plugin("get_destinations")
-async def get_destinations(request: Request, principal: Principal) -> dict[str, list[dict[str, Any]]]:
+async def get_destinations(request: Request, principal: Principal) -> dict[str, Any]:
     principal.require("get_destinations")
     domain_uuid = await scoped_domain(request, principal)
     if domain_uuid is None:
         domain_uuid = principal.domain_uuid
     kind = request.query_params.get("type", "")
-    found: list[dict[str, Any]] = []
-    queries = {
-        "extension": "select extension as destination, effective_caller_id_name as name from v_extensions where domain_uuid = $1 and enabled = true",
-        "ivr": "select ivr_menu_extension as destination, ivr_menu_name as name from v_ivr_menus where domain_uuid = $1 and ivr_menu_enabled = true",
-        "ring_group": "select ring_group_extension as destination, ring_group_name as name from v_ring_groups where domain_uuid = $1 and ring_group_enabled = true",
-        "call_flow": "select call_flow_extension as destination, call_flow_name as name from v_call_flows where domain_uuid = $1 and call_flow_enabled = true",
-        "conference": "select conference_extension as destination, conference_name as name from v_conferences where domain_uuid = $1 and conference_enabled = true",
-    }
-    async with acquire() as conn:
-        for label, sql in queries.items():
-            if kind == "ivr" and label != "ivr":
-                continue
-            if kind == "dialplan" and label == "ivr":
-                continue
-            for row in await conn.fetch(sql, domain_uuid):
-                found.append({"type": label, "destination": row["destination"], "name": row["name"]})
-    return {"destinations": found}
+    select = request.query_params.get("select", "dialplan") or "dialplan"
+    group = request.query_params.get("group") or None
+    domain_name = await domain_name_for(domain_uuid)
+    return await destination_catalog(domain_uuid, domain_name, kind, select, group)
 
 
 async def _file_payload(table: str, key: str, uuid_value: str, principal: Principal, encoded_key: str, filename_key: str | None) -> bytes:

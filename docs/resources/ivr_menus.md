@@ -1,6 +1,6 @@
 # IVR menus
 
-An IVR menu answers a call and waits for the caller to press a key. Each key is an option on the menu.
+An IVR menu answers a call and waits for the caller to press a key. Each key is an option on the menu. Read [Destination catalog](destination_catalog.md) with `select=ivr` to fill the option action dropdown.
 
 Permissions are `ivr_menu_view`, `ivr_menu_add`, `ivr_menu_edit`, and `ivr_menu_delete`.
 

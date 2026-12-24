@@ -24,7 +24,7 @@ Use these after you change dialplans, SIP profiles, or ACLs.
 
 `profile` defaults to `internal`. The value must be a SIP profile name. Use `external` after you add or change a gateway.
 
-The API also clears the related cache entries when you write extensions, destinations, dialplans, IVR menus, or ring groups.
+The API also clears the related cache entries when you write extensions, destinations, dialplans, IVR menus, ring groups, default settings, or domain settings.
 
 ## See live calls and registrations
 
@@ -123,11 +123,14 @@ GET /app/api/7/md5?key=YOUR_API_KEY&string=hello
 GET /app/api/7/theme?key=YOUR_API_KEY
 GET /app/api/7/device_templates?key=YOUR_API_KEY
 GET /app/api/7/get_destinations?key=YOUR_API_KEY
+GET /app/api/7/get_settings?key=YOUR_API_KEY
 ```
 
 `uuid` returns a new UUID. `md5` returns the MD5 hash of `string`. `theme` returns the theme default settings. `device_templates` returns the provisioning template names.
 
 `get_destinations` returns extensions, IVR menus, ring groups, call flows, and conferences that a call can reach. Add `type=ivr` to return IVR menus. Add `type=dialplan` to leave IVR menus out. The same response includes `groups` for a two-dropdown routing form. [Destination catalog](resources/destination_catalog.md) shows `select`, `group`, and the action string to save. The domain is the API user's domain unless the key has `domain_view`.
+
+`get_settings` returns the resolved settings for a domain. Default settings apply first, then domain settings replace matching category and subcategory values. [Settings](resources/settings.md) shows how to read and change the global rows and the domain overrides.
 
 [Authentication](auth.md) describes `api_key`.
 

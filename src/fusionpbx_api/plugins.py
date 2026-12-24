@@ -18,6 +18,7 @@ from fusionpbx_api.destinations import destination_catalog
 from fusionpbx_api.errors import ApiError
 from fusionpbx_api.esl import EslClient
 from fusionpbx_api.media import read_bytes, recording_file
+from fusionpbx_api.pbx_settings import resolved_settings
 from fusionpbx_api.settings import get_settings
 
 TOKEN = re.compile(r"^[A-Za-z0-9_@.*#+,: -]+$")
@@ -455,6 +456,16 @@ async def callcenter_config(request: Request, principal: Principal) -> Any:
             parts.append(require_token(value, key))
     raw = esl_command(" ".join(parts))
     return ok("callcenter_config", result=raw.split("\n\n", 1)[-1].strip())
+
+
+@plugin("get_settings")
+async def get_settings_plugin(request: Request, principal: Principal) -> dict[str, Any]:
+    require_any(principal, "default_setting_view", "domain_setting_view")
+    domain_uuid = await scoped_domain(request, principal)
+    if domain_uuid is None:
+        domain_uuid = principal.domain_uuid
+    category = request.query_params.get("category") or None
+    return await resolved_settings(domain_uuid, category)
 
 
 @plugin("theme")

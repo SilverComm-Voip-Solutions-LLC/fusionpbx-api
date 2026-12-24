@@ -69,6 +69,8 @@ Do not assign these to a customer group:
 - `gateway`
 - `callcenter_config`
 - `theme`
+- `default_setting_view`, `default_setting_add`, `default_setting_edit`, `default_setting_delete`
+- `domain_setting_view`, `domain_setting_add`, `domain_setting_edit`, `domain_setting_delete`
 - `api_key`
 - any permission that ends in `_all`
 

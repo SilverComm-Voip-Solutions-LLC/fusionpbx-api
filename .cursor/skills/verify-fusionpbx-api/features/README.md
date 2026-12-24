@@ -33,3 +33,4 @@ Each feature file starts with an H1 and one paragraph. It then uses `Sub-feature
 - [Create a domain](./domains.md) covers domain insert and upgrade.
 - [Route a destination](./destinations.md) covers destination plus dialplan writes.
 - [Read the destination catalog](./destination-catalog.md) covers `get_destinations` groups and action strings.
+- [Manage settings](./settings.md) covers global defaults, domain overrides, and resolved `get_settings`.

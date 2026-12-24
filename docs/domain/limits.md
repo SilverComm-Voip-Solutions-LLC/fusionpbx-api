@@ -30,6 +30,7 @@ Withhold these permissions from a customer group. The command runs against the s
 | `upgrade?action=schema` | Checks the database. |
 | `gateway` | Starts or stops a gateway on a SIP profile. |
 | `theme` | Returns global theme settings. |
+| `default_settings` | Changes a default that applies to every domain. |
 
 A customer does not create domains, and does not run upgrade. The PBX operator does that.
 
@@ -48,6 +49,8 @@ These calls now filter to the key user's domain:
 | `device_reboot` | A registered phone in the domain. |
 | `show_extensions` | Extensions in the domain, without SIP passwords. |
 | `get_destinations` | Destinations in the domain. |
+| `get_settings` | Resolved settings for the domain. |
+| `domain_settings` | Domain setting rows in the domain. |
 | `api_events` | Webhook rows in the domain. |
 
 `uuid_transfer` still needs the operator permission `uuid_transfer`. Grant it only when the customer should move a live call.

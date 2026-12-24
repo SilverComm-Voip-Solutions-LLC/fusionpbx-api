@@ -1,6 +1,6 @@
 # Destinations
 
-A destination is an inbound phone number. It tells the PBX where to send a call that arrives on that number.
+A destination is an inbound phone number. It tells the PBX where to send a call that arrives on that number. To fill an action dropdown, read [Destination catalog](destination_catalog.md) and save the selected `action`.
 
 Permissions are `destination_view`, `destination_add`, `destination_edit`, and `destination_delete`.
 

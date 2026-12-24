@@ -50,6 +50,7 @@ Then open the page for the thing you want to change:
 - [Users](resources/users.md)
 - [Voicemails](resources/voicemails.md)
 - [Destinations](resources/destinations.md)
+- [Destination catalog](resources/destination_catalog.md)
 - [Devices](resources/devices.md)
 - [Gateways](resources/gateways.md)
 - [Dialplans](resources/dialplans.md)

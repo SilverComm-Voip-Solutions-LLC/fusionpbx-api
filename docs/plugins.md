@@ -127,7 +127,7 @@ GET /app/api/7/get_destinations?key=YOUR_API_KEY
 
 `uuid` returns a new UUID. `md5` returns the MD5 hash of `string`. `theme` returns the theme default settings. `device_templates` returns the provisioning template names.
 
-`get_destinations` returns extensions, IVR menus, ring groups, call flows, and conferences that a call can reach. Add `type=ivr` to return IVR menus. Add `type=dialplan` to leave IVR menus out. The domain is the API user's domain unless the key has `domain_view`.
+`get_destinations` returns extensions, IVR menus, ring groups, call flows, and conferences that a call can reach. Add `type=ivr` to return IVR menus. Add `type=dialplan` to leave IVR menus out. The same response includes `groups` for a two-dropdown routing form. [Destination catalog](resources/destination_catalog.md) shows `select`, `group`, and the action string to save. The domain is the API user's domain unless the key has `domain_view`.
 
 [Authentication](auth.md) describes `api_key`.
 

@@ -6,13 +6,15 @@ An inbound phone number is a destination plus a dialplan. After you save a desti
 
 ## See where a call can go
 
-`get_destinations` returns extensions, IVR menus, ring groups, call flows, and conferences in a domain.
+`get_destinations` returns extensions, IVR menus, ring groups, call flows, and conferences in a domain. The same response includes `groups`, which fill the application dropdown and the matching-object dropdown.
 
 ```text
 GET /app/api/7/get_destinations?key=YOUR_API_KEY
 ```
 
-Leave `domain_uuid` off. A foreign `domain_uuid` needs `domain_view`. The customer can also list each routing table directly.
+Leave `domain_uuid` off. A foreign `domain_uuid` needs `domain_view`. Use `select=dialplan` for an inbound number or timeout. Use `select=ivr` for an IVR key option. Save the selected item's `action`. [Destination catalog](../resources/destination_catalog.md) shows the response and the fields to write.
+
+The customer can also list each routing table directly.
 
 ## Inbound numbers
 

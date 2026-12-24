@@ -32,3 +32,4 @@ Each feature file starts with an H1 and one paragraph. It then uses `Sub-feature
 - [Manage extensions](./extensions.md) covers create, list, get, and delete.
 - [Create a domain](./domains.md) covers domain insert and upgrade.
 - [Route a destination](./destinations.md) covers destination plus dialplan writes.
+- [Read the destination catalog](./destination-catalog.md) covers `get_destinations` groups and action strings.

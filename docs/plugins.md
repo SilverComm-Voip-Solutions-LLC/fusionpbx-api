@@ -66,7 +66,7 @@ After you create a domain, seed its default dialplans:
 GET /app/api/7/upgrade?key=YOUR_API_KEY&domain_uuid=DOMAIN_UUID
 ```
 
-These calls need the `upgrade` permission. Seeding dialplans also needs `dialplan_edit`.
+These calls need the `upgrade` permission. Seeding dialplans also needs `dialplan_edit`. Seeding adds only the default dialplans a domain is missing and leaves existing dialplans unchanged. [Domains](resources/domains.md) describes where the defaults come from.
 
 | URL | What it does |
 | --- | --- |

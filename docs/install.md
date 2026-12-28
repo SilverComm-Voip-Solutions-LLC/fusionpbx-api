@@ -13,6 +13,8 @@ You need:
 
 The service reads database settings from `/etc/fusionpbx/config.conf`.
 
+`upgrade` reads the default dialplan templates from `/var/www/fusionpbx`. Set `FUSIONPBX_API_FUSIONPBX_DIR` if FusionPBX lives somewhere else.
+
 ## Install the package
 
 From the project directory:

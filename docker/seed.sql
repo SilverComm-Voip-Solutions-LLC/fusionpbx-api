@@ -24,7 +24,7 @@ insert into v_dialplans (
 ) values (
   '44444444-4444-4444-4444-444444444444',
   null,
-  '${domain_name}',
+  'global',
   'local_extension',
   null,
   '<extension name="local_extension"><condition field="destination_number" expression="^(.*)$"/></extension>',

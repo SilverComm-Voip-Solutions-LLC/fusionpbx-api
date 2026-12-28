@@ -196,20 +196,32 @@ async def test_concurrent_seeding_does_not_duplicate(env):
     assert len(await dialplans(conn, domain_uuid)) == 2
 
 
-async def test_bundled_templates_seed_when_fusionpbx_is_absent(env, monkeypatch, tmp_path):
-    client, conn, domain_uuid, domain_name = env
+async def test_upgrade_reads_installed_fusionpbx_templates(env, monkeypatch, tmp_path):
+    client, conn, domain_uuid, _ = env
+    root = tmp_path / "fusionpbx"
+    installed = root / "app" / "dialplans" / "resources" / "switch" / "conf" / "dialplan"
+    installed.mkdir(parents=True)
+    name = "020_domain-variables.xml"
+    (installed / name).write_text(TEMPLATES[name].strip())
+    monkeypatch.delenv("FUSIONPBX_API_DIALPLAN_TEMPLATE_DIR")
+    monkeypatch.setenv("FUSIONPBX_API_FUSIONPBX_DIR", str(root))
+    get_settings.cache_clear()
+
+    await upgrade(client, domain_uuid)
+    assert [row["dialplan_name"] for row in await dialplans(conn, domain_uuid)] == [
+        "domain-variables"
+    ]
+
+
+async def test_upgrade_fails_without_templates(env, monkeypatch, tmp_path):
+    client, conn, domain_uuid, _ = env
     monkeypatch.delenv("FUSIONPBX_API_DIALPLAN_TEMPLATE_DIR")
     monkeypatch.setenv("FUSIONPBX_API_FUSIONPBX_DIR", str(tmp_path / "missing"))
     get_settings.cache_clear()
 
-    await upgrade(client, domain_uuid)
-    rows = await dialplans(conn, domain_uuid)
-    names = {row["dialplan_name"] for row in rows}
-    assert {"domain-variables", "eavesdrop", "conf-xfer"} <= names
-    for row in rows:
-        assert row["dialplan_context"].endswith(domain_name)
-        assert "{v_pin_number}" not in row["dialplan_xml"]
-        ET.fromstring(row["dialplan_xml"])
+    response = await client.get(f"/app/api/7/upgrade?key={KEY}&domain_uuid={domain_uuid}")
+    assert response.status_code == 503, response.text
+    assert await dialplans(conn, domain_uuid) == []
 
 
 def test_db_value_matches_column_types():

@@ -41,7 +41,7 @@ Upgrade adds the per-domain default dialplans that the domain does not have yet.
 
 A default dialplan counts as present when the domain already has a dialplan with the same `app_uuid`, or with the same name and context. Upgrade only inserts missing dialplans. Existing dialplans, including inbound routes for phone numbers, stay as they are. You can call upgrade again to fill in any default dialplans a domain is missing.
 
-When the API runs without a FusionPBX install on the same host, it uses the default templates bundled with the API. Set `FUSIONPBX_API_DIALPLAN_TEMPLATE_DIR` to a folder of XML templates to use your own set.
+If the API cannot find those templates, upgrade returns 503. When the API runs without a FusionPBX install on the same host, set `FUSIONPBX_API_DIALPLAN_TEMPLATE_DIR` to a folder that holds the FusionPBX XML templates.
 
 ## Delete a domain
 

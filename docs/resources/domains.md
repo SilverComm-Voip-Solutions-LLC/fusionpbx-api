@@ -37,9 +37,11 @@ Creating the domain does not create its dialplans. Call upgrade next.
 GET /app/api/7/upgrade?key=YOUR_API_KEY&domain_uuid=DOMAIN_UUID
 ```
 
-Upgrade copies the shared dialplan templates onto the new domain. It replaces `${domain_name}` in those templates with the domain name.
+Upgrade adds the per-domain default dialplans that the domain does not have yet. It reads the XML templates in `/var/www/fusionpbx/*/*/resources/switch/conf/dialplan/` and skips the ones marked `global="true"`. It replaces `${domain_name}` in each template's context with the domain name.
 
-If the domain already has dialplans, upgrade leaves them in place.
+A default dialplan counts as present when the domain already has a dialplan with the same `app_uuid`, or with the same name and context. Upgrade only inserts missing dialplans. Existing dialplans, including inbound routes for phone numbers, stay as they are. You can call upgrade again to fill in any default dialplans a domain is missing.
+
+When the API runs without a FusionPBX install on the same host, it uses the default templates bundled with the API. Set `FUSIONPBX_API_DIALPLAN_TEMPLATE_DIR` to a folder of XML templates to use your own set.
 
 ## Delete a domain
 

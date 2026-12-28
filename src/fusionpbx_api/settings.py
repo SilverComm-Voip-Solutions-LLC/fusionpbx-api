@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     voicemail_dir: str = "/var/lib/freeswitch/storage/voicemail"
     fax_dir: str = "/var/lib/freeswitch/storage/fax"
     template_dir: str = "/var/www/fusionpbx/resources/templates/provision"
+    fusionpbx_dir: str = "/var/www/fusionpbx"
+    dialplan_template_dir: str | None = None
     message_hostname: str | None = None
     message_cursor_path: str = "/tmp/fusionpbx-api-message-cursor"
 

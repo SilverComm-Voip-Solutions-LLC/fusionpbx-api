@@ -15,6 +15,7 @@ from fusionpbx_api.auth import Principal
 from fusionpbx_api.cache import Cache
 from fusionpbx_api.db import acquire, row_to_dict
 from fusionpbx_api.destinations import destination_catalog
+from fusionpbx_api.dialplans import load_templates, seed_domain_dialplans
 from fusionpbx_api.errors import ApiError
 from fusionpbx_api.esl import EslClient
 from fusionpbx_api.media import read_bytes, recording_file
@@ -647,8 +648,9 @@ async def upgrade(request: Request, principal: Principal) -> list[dict[str, Any]
                     return ok("upgrade")
                 async with acquire() as conn:
                     domains = await conn.fetch("select domain_uuid from v_domains")
+                templates = load_templates()
                 for row in domains:
-                    await seed_domain_dialplans(str(row["domain_uuid"]))
+                    await seed_domain_dialplans(str(row["domain_uuid"]), templates)
             else:
                 await seed_domain_dialplans(principal.domain_uuid)
         else:
@@ -656,50 +658,6 @@ async def upgrade(request: Request, principal: Principal) -> list[dict[str, Any]
                 raise ApiError(403, "Forbidden, does not have the 'domain_view' permission.")
             await seed_domain_dialplans(domain_uuid)
     return ok("upgrade")
-
-
-async def seed_domain_dialplans(domain_uuid: str) -> None:
-    async with acquire() as conn:
-        domain = await conn.fetchrow("select domain_name from v_domains where domain_uuid = $1", domain_uuid)
-        if domain is None:
-            raise ApiError(404, "Domain not found")
-        existing = await conn.fetchval("select count(*) from v_dialplans where domain_uuid = $1", domain_uuid)
-        if existing:
-            return
-        templates = await conn.fetch("select * from v_dialplans where domain_uuid is null")
-        for template in templates:
-            row = row_to_dict(template)
-            import uuid
-
-            old_uuid = row["dialplan_uuid"]
-            new_uuid = str(uuid.uuid4())
-            row["dialplan_uuid"] = new_uuid
-            row["domain_uuid"] = domain_uuid
-            for field in ("dialplan_xml", "dialplan_context", "dialplan_name"):
-                if row.get(field):
-                    row[field] = str(row[field]).replace("${domain_name}", domain["domain_name"])
-            columns = [key for key in row if row[key] is not None]
-            placeholders = ", ".join(f"${i}" for i in range(1, len(columns) + 1))
-            await conn.execute(
-                f"insert into v_dialplans ({', '.join(columns)}) values ({placeholders})",
-                *[row[column] for column in columns],
-            )
-            details = await conn.fetch(
-                "select * from v_dialplan_details where dialplan_uuid = $1",
-                old_uuid,
-            )
-            for detail in details:
-                item = row_to_dict(detail)
-                item["dialplan_detail_uuid"] = str(uuid.uuid4())
-                item["dialplan_uuid"] = new_uuid
-                item["domain_uuid"] = domain_uuid
-                detail_columns = [key for key in item if item[key] is not None]
-                detail_placeholders = ", ".join(f"${i}" for i in range(1, len(detail_columns) + 1))
-                await conn.execute(
-                    f"insert into v_dialplan_details ({', '.join(detail_columns)}) values ({detail_placeholders})",
-                    *[item[column] for column in detail_columns],
-                )
-        Cache().delete(f"dialplan:{domain['domain_name']}")
 
 
 async def _device_target(request: Request, principal: Principal) -> tuple[str, str, str, str]:

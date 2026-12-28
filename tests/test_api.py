@@ -111,15 +111,7 @@ async def test_domains_list_without_domain_filter(client):
 
 
 @pytest.mark.asyncio
-async def test_domain_destination_device_flow(client, monkeypatch, tmp_path):
-    from fusionpbx_api.settings import get_settings
-
-    (tmp_path / "020_domain-variables.xml").write_text(
-        '<extension name="domain-variables" context="${domain_name}" continue="true" '
-        'app_uuid="9f356fe7-8cf8-4c14-8fe2-6daf89304458" order="20">'
-        '<condition><action application="set" data="operator=1000"/></condition></extension>'
-    )
-    monkeypatch.setattr(get_settings(), "dialplan_template_dir", str(tmp_path))
+async def test_domain_destination_device_flow(client):
     domain_uuid = str(uuid.uuid4())
     created = await client.post(
         f"/app/api/7/domains?key={KEY}",

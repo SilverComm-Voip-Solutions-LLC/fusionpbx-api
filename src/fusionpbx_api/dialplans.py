@@ -14,6 +14,7 @@ from fusionpbx_api.db import acquire
 from fusionpbx_api.errors import ApiError
 from fusionpbx_api.settings import get_settings
 
+BUNDLED_TEMPLATES = Path(__file__).with_name("default_dialplans")
 TEMPLATE_GLOB = "*/*/resources/switch/conf/dialplan/*.xml"
 DEFAULT_PIN_LENGTH = 8
 
@@ -65,11 +66,10 @@ def template_files() -> list[Path]:
         if not files:
             raise ApiError(503, f"No dialplan templates found in {directory}")
         return files
-    root = Path(settings.fusionpbx_dir)
-    files = sorted(root.glob(TEMPLATE_GLOB))
-    if not files:
-        raise ApiError(503, f"No dialplan templates found in {root / TEMPLATE_GLOB}")
-    return files
+    installed = sorted(Path(settings.fusionpbx_dir).glob(TEMPLATE_GLOB))
+    if installed:
+        return installed
+    return sorted(BUNDLED_TEMPLATES.glob("*.xml"))
 
 
 def load_templates() -> list[DialplanTemplate]:

@@ -17,7 +17,7 @@ Create a domain lets a client insert a FusionPBX domain and seed its default dia
 Preconditions:
 
 - Doctor reports healthy.
-- The API was started with `FUSIONPBX_API_FUSIONPBX_DIR` pointing at a FusionPBX checkout, or `FUSIONPBX_API_DIALPLAN_TEMPLATE_DIR` pointing at a folder of dialplan templates.
+- The API uses the bundled dialplan templates unless `FUSIONPBX_API_DIALPLAN_TEMPLATE_DIR` is set.
 
 - **Create.** POST a new `domain_uuid` and `domain_name`.
 - **Upgrade.** GET `/app/api/7/upgrade?domain_uuid=<new>&key=...`.

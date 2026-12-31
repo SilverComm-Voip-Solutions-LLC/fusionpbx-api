@@ -7,6 +7,7 @@ RELATIONS: dict[str, list[tuple[str, str]]] = {
     "devices": [("device_lines", "device_uuid"), ("device_keys", "device_uuid"), ("device_settings", "device_uuid")],
     "destinations": [("dialplans", "dialplan_uuid")],
     "dialplans": [("dialplan_details", "dialplan_uuid")],
+    "time_conditions": [("dialplan_details", "dialplan_uuid")],
     "ivr_menus": [("ivr_menu_options", "ivr_menu_uuid")],
     "ring_groups": [("ring_group_destinations", "ring_group_uuid")],
     "call_center_queues": [("call_center_tiers", "queue_name")],
@@ -28,6 +29,7 @@ UNSCOPED_TABLES = frozenset({"domains"})
 GLOBAL_TABLES = {
     "dialplans": "dialplan_global",
     "groups": "group_global",
+    "time_conditions": "time_condition_all",
 }
 
 CACHE_FIELDS: dict[str, tuple[str, ...]] = {

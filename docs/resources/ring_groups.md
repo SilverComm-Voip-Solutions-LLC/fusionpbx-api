@@ -12,12 +12,17 @@ GET /app/api/7/ring_groups?key=YOUR_API_KEY&domain_uuid=DOMAIN_UUID
 
 Each ring group includes `ring_group_destinations`.
 
+## write_dialplan
+
+Set `write_dialplan` to a truthy value when the API should write the linked dialplan and `dialplan_xml`. If `write_dialplan` is missing or falsy, the API writes the ring group row and expects the caller to write the dialplan.
+
 ## Create or update a ring group
 
 ```json
 {
   "ring_groups": [
     {
+      "write_dialplan": true,
       "ring_group_uuid": "RING_GROUP_UUID",
       "domain_uuid": "DOMAIN_UUID",
       "ring_group_name": "Sales",
@@ -44,4 +49,4 @@ Each ring group includes `ring_group_destinations`.
 DELETE /app/api/7/ring_groups/RING_GROUP_UUID?key=YOUR_API_KEY
 ```
 
-The delete also removes the ring group destinations and users.
+The delete also removes the ring group destinations, users, and, when the row names a `dialplan_uuid`, that dialplan.

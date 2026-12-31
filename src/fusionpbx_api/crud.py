@@ -11,9 +11,11 @@ from fusionpbx_api.access import (
     row_visible,
     writable_domain,
 )
+from fusionpbx_api.app_dialplans import delete_linked_dialplan, sync_app_dialplan
 from fusionpbx_api.auth import Principal
 from fusionpbx_api.cache import Cache
 from fusionpbx_api.db import acquire, row_to_dict
+from fusionpbx_api.dialplan_xml import WRITE_DIALPLAN_RESOURCES, is_truthy
 from fusionpbx_api.errors import ApiError
 from fusionpbx_api.query import QuerySpec
 from fusionpbx_api.schema import (
@@ -292,6 +294,7 @@ async def upsert_payload(
             if not isinstance(raw, dict):
                 raise ApiError(400, "Each row must be an object")
             nested = {key: value for key, value in raw.items() if isinstance(value, list)}
+            write_dialplan = is_truthy(raw.get("write_dialplan"))
             row = normalize_row(resource, raw, table)
             pk = row.get(table.primary_key) or str(uuid.uuid4())
             row[table.primary_key] = pk
@@ -389,6 +392,22 @@ async def upsert_payload(
                         conn,
                     )
                     stored[child] = nested_written.get(child, [])
+            if write_dialplan:
+                if resource in WRITE_DIALPLAN_RESOURCES:
+                    synced = await sync_app_dialplan(conn, resource, stored)
+                    refreshed = await conn.fetchrow(
+                        f"select * from {table.name} where {table.primary_key} = $1",
+                        stored[table.primary_key],
+                    )
+                    if refreshed is not None:
+                        nested_children = {
+                            key: stored[key] for key in stored if isinstance(stored.get(key), list)
+                        }
+                        stored = _finish(resource, row_to_dict(refreshed), principal)
+                        stored.update(nested_children)
+                    stored["dialplan_uuid"] = synced.get("dialplan_uuid") or stored.get("dialplan_uuid")
+                    cache.invalidate_write(resource, stored)
+                    saved[-1] = stored
         written[resource] = saved
     return written
 
@@ -500,17 +519,18 @@ async def delete_row(table: Table, item_uuid: str, principal: Principal, domain_
             raise ApiError(403, f"Forbidden, does not have the '{GLOBAL_TABLES[table.resource]}' permission.")
         if table.resource == "users":
             await _reject_foreign_superadmin(conn, item_uuid, principal)
-        if table.resource == "destinations" and data.get("dialplan_uuid"):
-            await conn.execute(
-                "delete from v_dialplan_details where dialplan_uuid = $1 and domain_uuid is not distinct from $2",
-                data["dialplan_uuid"],
-                data.get("domain_uuid"),
-            )
-            await conn.execute(
-                "delete from v_dialplans where dialplan_uuid = $1 and domain_uuid is not distinct from $2",
-                data["dialplan_uuid"],
-                data.get("domain_uuid"),
-            )
+        if table.resource in {
+            "destinations",
+            "ivr_menus",
+            "ring_groups",
+            "call_flows",
+            "call_center_queues",
+            "conferences",
+            "conference_centers",
+            "fax",
+            "fifo",
+        } and data.get("dialplan_uuid"):
+            await delete_linked_dialplan(conn, data["dialplan_uuid"], data.get("domain_uuid"))
         if table.resource == "dialplans":
             await conn.execute(
                 "delete from v_dialplan_details where dialplan_uuid = $1 and domain_uuid is not distinct from $2",

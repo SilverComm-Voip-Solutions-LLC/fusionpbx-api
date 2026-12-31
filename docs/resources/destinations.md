@@ -18,6 +18,10 @@ GET /app/api/7/destinations?key=YOUR_API_KEY&domain_uuid=all
 
 `domain_uuid=all` needs `destination_all`.
 
+## write_dialplan
+
+Set `write_dialplan` to a truthy value when the API should write the linked dialplan and `dialplan_xml` from the destination row. If `write_dialplan` is missing or falsy, send the destination and the matching dialplan together, as shown below.
+
 ## Create a destination and its dialplan
 
 Send the destination and the matching dialplan in one request. The dialplan is what FreeSWITCH uses to route the call.

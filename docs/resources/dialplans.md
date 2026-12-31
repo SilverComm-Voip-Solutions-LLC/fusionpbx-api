@@ -2,6 +2,8 @@
 
 A dialplan is a routing rule. Inbound numbers, outbound routes, and time conditions are stored as dialplans.
 
+Apps that need a dialplan also accept `write_dialplan`. When that flag is truthy, save the app row and let the API write the dialplan. When it is missing or falsy, write the dialplan yourself. [Time conditions](time_conditions.md) and [Call flows](call_flows.md) show the flag.
+
 Permissions are `dialplan_view`, `dialplan_add`, `dialplan_edit`, and `dialplan_delete`. Reading shared dialplans also needs `dialplan_global`.
 
 ## List dialplans

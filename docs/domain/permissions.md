@@ -31,7 +31,8 @@ Grant view, add, edit, and delete for each table the customer will change. A rea
 | Provision or reboot a phone | `device_provision`, `device_reboot` |
 | Voicemail boxes | `voicemail_view`, `voicemail_add`, `voicemail_edit`, `voicemail_delete` |
 | Inbound numbers | `destination_view`, `destination_add`, `destination_edit`, `destination_delete` |
-| Dialplans and time conditions | `dialplan_view`, `dialplan_add`, `dialplan_edit`, `dialplan_delete` |
+| Dialplans | `dialplan_view`, `dialplan_add`, `dialplan_edit`, `dialplan_delete` |
+| Time conditions | `time_condition_view`, `time_condition_add`, `time_condition_edit`, `time_condition_delete` |
 | IVR menus | `ivr_menu_view`, `ivr_menu_add`, `ivr_menu_edit`, `ivr_menu_delete` |
 | Ring groups | `ring_group_view`, `ring_group_add`, `ring_group_edit`, `ring_group_delete` |
 | Call flows | `call_flow_view`, `call_flow_add`, `call_flow_edit`, `call_flow_delete` |

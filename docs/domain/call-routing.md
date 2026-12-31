@@ -52,18 +52,18 @@ A call flow is a day and night switch with its own extension.
 GET /app/api/7/call_flows?key=YOUR_API_KEY
 ```
 
-Create or update a row with `POST /app/api/7/call_flows`. The permission names are `call_flow_view`, `call_flow_add`, `call_flow_edit`, and `call_flow_delete`.
+Create or update a row with `POST /app/api/7/call_flows`. Set `write_dialplan` to `true` when the API should also write the linked dialplan. The permission names are `call_flow_view`, `call_flow_add`, `call_flow_edit`, and `call_flow_delete`. [Call flows](../resources/call_flows.md) lists the fields.
 
 ## Time conditions
 
-A time condition is a dialplan. List the domain dialplans, then read the row you need:
+A time condition is a dialplan. Use the time conditions resource:
 
 ```text
-GET /app/api/7/dialplans?key=YOUR_API_KEY
-GET /app/api/7/dialplans/DIALPLAN_UUID?key=YOUR_API_KEY
+GET /app/api/7/time_conditions?key=YOUR_API_KEY
+GET /app/api/7/time_conditions/DIALPLAN_UUID?key=YOUR_API_KEY
 ```
 
-Write the dialplan and its `dialplan_details` together. [Dialplans](../resources/dialplans.md) shows the body. [Time conditions](../resources/time_conditions.md) describes the same rows.
+Set `write_dialplan` to `true` so the API writes the hours, destinations, details, and `dialplan_xml`. [Time conditions](../resources/time_conditions.md) lists the fields. Older clients can still write the dialplan through [Dialplans](../resources/dialplans.md).
 
 A domain key should not receive `dialplan_global`. That permission adds the shared template rows that belong to no domain.
 

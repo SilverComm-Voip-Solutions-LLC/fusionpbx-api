@@ -2,6 +2,8 @@
 
 Use the fax queue to send a fax. Use `get_fax` to download a fax that the PBX already stored.
 
+A fax server row is `POST /app/api/7/fax`. Set `write_dialplan` to a truthy value when the API should write the fax dialplan and `dialplan_xml`. If `write_dialplan` is missing or falsy, write the dialplan yourself.
+
 ## Send a fax
 
 ```json

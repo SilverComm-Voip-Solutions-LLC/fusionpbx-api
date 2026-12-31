@@ -46,6 +46,8 @@ async def dispatch(resource: str, request: Request, item_uuid: str | None = None
     principal = await authenticate(request)
     if resource in PLUGINS:
         return await PLUGINS[resource](request, principal)
+    if resource == "time_conditions":
+        return await _time_conditions(request, principal, item_uuid)
     table = await load_table(resource)
     params: dict[str, list[str]] = {}
     for key in request.query_params:
@@ -73,6 +75,44 @@ async def dispatch(resource: str, request: Request, item_uuid: str | None = None
     written = await upsert_payload(payload, principal, request.query_params.get("domain_uuid"))
     await store_uploaded_files(payload)
     return written
+
+
+async def _time_conditions(request: Request, principal: Principal, item_uuid: str | None) -> Any:
+    from fusionpbx_api.query import parse_query
+    from fusionpbx_api.time_conditions import (
+        delete_time_condition,
+        get_time_condition,
+        list_time_conditions,
+        save_time_conditions,
+        time_condition_table,
+    )
+
+    table = time_condition_table()
+    params: dict[str, list[str]] = {}
+    for key in request.query_params:
+        params[key] = request.query_params.getlist(key)
+    if request.method == "GET":
+        principal.require("time_condition_view")
+        if item_uuid:
+            row = await get_time_condition(item_uuid, principal, request.query_params.get("domain_uuid"))
+            return [row]
+        spec = parse_query(params, principal, table)
+        rows = await list_time_conditions(spec, principal)
+        return {"time_conditions": rows}
+    if request.method == "DELETE":
+        if not item_uuid:
+            raise ApiError(400, "UUID required")
+        await delete_time_condition(item_uuid, principal, request.query_params.get("domain_uuid"))
+        return {"code": "200", "message": "OK"}
+    payload = await request.json()
+    if not isinstance(payload, dict):
+        raise ApiError(400, "JSON object required")
+    if item_uuid:
+        rows = payload.get("time_conditions")
+        if isinstance(rows, list) and len(rows) == 1 and isinstance(rows[0], dict):
+            rows[0].setdefault("time_condition_uuid", item_uuid)
+            rows[0].setdefault("dialplan_uuid", item_uuid)
+    return await save_time_conditions(payload, principal, request.query_params.get("domain_uuid"))
 
 
 async def store_uploaded_files(payload: dict[str, Any]) -> None:

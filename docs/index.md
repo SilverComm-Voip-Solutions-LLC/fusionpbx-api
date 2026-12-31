@@ -58,6 +58,7 @@ Then open the page for the thing you want to change:
 - [IVR menus](resources/ivr_menus.md)
 - [Ring groups](resources/ring_groups.md)
 - [Time conditions](resources/time_conditions.md)
+- [Call flows](resources/call_flows.md)
 - [Call centers](resources/call_centers.md)
 - [Campaigns](resources/campaigns.md)
 - [Fax](resources/fax.md)

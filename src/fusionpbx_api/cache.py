@@ -41,17 +41,45 @@ class Cache:
         return "+OK cache flushed"
 
     def invalidate_write(self, resource: str, row: dict) -> None:
-        if resource in {"extensions", "destinations", "dialplans", "ivr_menus", "ring_groups"}:
+        if resource in {
+            "extensions",
+            "destinations",
+            "dialplans",
+            "ivr_menus",
+            "ring_groups",
+            "call_flows",
+            "time_conditions",
+            "call_center_queues",
+            "conferences",
+            "conference_centers",
+            "fax",
+            "fifo",
+        }:
             context = (
                 row.get("user_context")
                 or row.get("destination_context")
                 or row.get("dialplan_context")
                 or row.get("ivr_menu_context")
                 or row.get("ring_group_context")
+                or row.get("call_flow_context")
+                or row.get("queue_context")
+                or row.get("conference_context")
             )
             if context:
                 self.delete(f"dialplan:{context}")
-            number = row.get("destination_number") or row.get("dialplan_number") or row.get("extension")
+            number = (
+                row.get("destination_number")
+                or row.get("dialplan_number")
+                or row.get("extension")
+                or row.get("call_flow_extension")
+                or row.get("ivr_menu_extension")
+                or row.get("ring_group_extension")
+                or row.get("queue_extension")
+                or row.get("conference_extension")
+                or row.get("conference_center_extension")
+                or row.get("fax_extension")
+                or row.get("fifo_extension")
+            )
             if context and number:
                 self.delete(f"dialplan:{context}:{number}")
             if resource == "extensions" and row.get("user_context") and row.get("extension"):

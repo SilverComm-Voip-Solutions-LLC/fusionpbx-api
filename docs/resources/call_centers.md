@@ -18,7 +18,7 @@ GET /app/api/7/call_center_tiers?key=YOUR_API_KEY&domain_uuid=DOMAIN_UUID
 
 A queue row includes its `call_center_tiers`.
 
-Create or update these rows with `POST`, the same way as other tables.
+Create or update these rows with `POST`, the same way as other tables. Set `write_dialplan` to a truthy value when the API should write the queue dialplan and `dialplan_xml`. If `write_dialplan` is missing or falsy, write the dialplan yourself.
 
 ## Read or change live state
 

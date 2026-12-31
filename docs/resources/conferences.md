@@ -9,7 +9,7 @@ GET /app/api/7/conferences?key=YOUR_API_KEY&domain_uuid=DOMAIN_UUID
 GET /app/api/7/conference_centers?key=YOUR_API_KEY&domain_uuid=DOMAIN_UUID
 ```
 
-A conference center row includes `conference_rooms`. Create or update these rows with `POST`.
+A conference center row includes `conference_rooms`. Create or update these rows with `POST`. Set `write_dialplan` to a truthy value when the API should write the linked dialplan and `dialplan_xml`. If `write_dialplan` is missing or falsy, write the dialplan yourself.
 
 ## Control a live conference
 

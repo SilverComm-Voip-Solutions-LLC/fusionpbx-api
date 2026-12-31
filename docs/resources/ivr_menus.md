@@ -12,12 +12,17 @@ GET /app/api/7/ivr_menus?key=YOUR_API_KEY&domain_uuid=DOMAIN_UUID
 
 Each menu includes `ivr_menu_options`.
 
+## write_dialplan
+
+Set `write_dialplan` to a truthy value when the API should write the linked dialplan and `dialplan_xml`. If `write_dialplan` is missing or falsy, the API writes the menu row and expects the caller to write the dialplan. The same flag is used on every app that needs a dialplan before calls can reach it. See [Time conditions](time_conditions.md) and [Call flows](call_flows.md).
+
 ## Create or update a menu
 
 ```json
 {
   "ivr_menus": [
     {
+      "write_dialplan": true,
       "ivr_menu_uuid": "IVR_UUID",
       "domain_uuid": "DOMAIN_UUID",
       "ivr_menu_name": "Main menu",
@@ -46,4 +51,4 @@ Each menu includes `ivr_menu_options`.
 DELETE /app/api/7/ivr_menus/IVR_UUID?key=YOUR_API_KEY
 ```
 
-The delete also removes the menu options. The API clears the IVR cache for that menu.
+The delete also removes the menu options and, when the row names a `dialplan_uuid`, that dialplan. The API clears the IVR cache for that menu.
